@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -42,7 +43,7 @@ def test_entries_are_encrypted_at_rest(client, new_patient):
 
 def test_validation(client, new_patient):
     h, _ = new_patient()
-    today = date.today()
+    today = datetime.now(ZoneInfo("Africa/Dar_es_Salaam")).date()   # the app's "today" is the Tanzanian date
     assert log(client, h, today + timedelta(days=1)).status_code == 422
     assert log(client, h, date(2026, 2, 10), date(2026, 2, 9)).status_code == 422
     assert log(client, h, date(2026, 2, 1), date(2026, 2, 20)).status_code == 422                 # > 14 days

@@ -45,11 +45,43 @@ Specification, toleo la 2", of which the PDF was cut off in section 15.1). They 
 | 6 Chat (text only, to verified doctors, private, 24 h reply target, any doctor, 112 notice) | Done | not even admins can read chats |
 | 7 First aid (searchable, public, no AI, reviewed, do / do-not / when to call emergency, editions) | Done | **content itself is empty**: needs your medical reviewers |
 | 8 HEDHI (encrypted, delete all data, 2-year inactivity, estimates, doctor signs and search path) and reproductive-health education (8 stages, reviewed) | Done | estimates use textbook parameters: have your reviewers confirm them |
-| 9 Admin (dashboard, approvals, licences, content review) | Done | |
+| 9 Admin (dashboard, approvals, licences, content review) | Done | licence scans: `POST /licences/me` (doctor/pharmacy, encrypted), `GET /admin/licences`, `GET /admin/licences/{id}/file` (audited) |
 | 10-11 Business rules and states (order / prescription / payment states) | Done | |
 | 12 Data (customers, otp, pharmacies, medicines, orders, notifications, doctors, consultations, prescriptions, hedhi, first aid, education, refunds, audit) | Done | |
 | 13 Acceptance criteria | Done | each has a test (OTP rules, paid before preparing, no purchase without approved prescription, 24 h expiry, privacy between customers, unapproved pharmacy invisible, unverified doctor has no badge, chat answers through the same thread, unreviewed content hidden, HEDHI export/delete, all tests pass) |
-| 14 Non-functional: HTTPS, encrypted health data, server storage, SQLite for tests / PostgreSQL for production, Kiswahili + English | Done | HTTPS via proxy config (untested here) |
+| 14 Non-functional: HTTPS, encrypted health data, server storage, SQLite for tests / PostgreSQL for production, Kiswahili + English | Done | HTTPS via proxy config (untested here). Encrypted at rest: HEDHI, prescription and licence files, chat messages, clinical notes, medical-record descriptions. HEDHI reads/writes are audited (no content) |
 | 15.1 Closed decisions: Beem SMS; M-Pesa + Tigo first through one aggregator (Airtel later); reviewed content with one named reviewer; 2-year retention; Zanzibar doctors | Partly | Beem adapter untested live; aggregator adapter missing; others done |
 | 15.2 Open: legal advice on prescription without payment / chat without prior relationship / health data protection | Not done | needs a lawyer; see SECURITY.md |
 | "Mobile app screens", real SMS/payments, HTTPS hosting | Out of scope | backend only |
+
+## Review of 2 December 2026 (spec v2 re-checked against the code)
+
+| Finding | Spec | Fix |
+|---|---|---|
+| A late "success" callback for a timed-out payment, arriving after the customer had started a second payment, tried to make two payments active on one order (database error 500, or stock held twice). | 3.5 "malipo hayawezi kufanyika mara mbili" | The late payment is recorded as received with a refund due; the second payment is untouched. A late payment for an order that can no longer be fulfilled now also cancels the order so it cannot be paid again. Repeated callbacks are idempotent. |
+| Refund "remaining" was computed against all refunds of the order, so a late-payment refund reduced what could be refunded on the real payment. | 4.4 | Remaining is computed per payment. |
+| HEDHI refused today's date between 00:00 and 03:00 in Tanzania (dates were compared with the server's UTC date); editing a period could set an end date in the future. | 8.1 | Dates use the Tanzanian date (`CLINIC_TIMEZONE`); updates refuse future dates. |
+| HEDHI reads and writes were not in the audit log. | 14 "kila upatikanaji wa data nyeti unaandikwa" | `hedhi.created/updated/deleted/viewed/insights_viewed` are logged (who and when only, never content). |
+| Chat messages, clinical notes and medical records were stored in clear text. | 14 "data ya afya inasimbwa" | `EncryptedText` column type (Fernet, same keys as files). Old rows stay readable; `flask encrypt-health-data` encrypts them. |
+| No way to upload a licence for the admin to see. | 1, 9 "kuona leseni zilizopakiwa" | Licence documents for doctors and pharmacies (encrypted, admin views are audited). Migration `d9e4c3f00009`. |
+| A verified doctor could change name and keep the badge. | 5.1, 5.3 | Changing first/last name sends the doctor back to `pending` until the admin re-checks the register. |
+| Prescription lines matched inside words ("Iron" covered "Ironorm"). | 3.4 | Whole-word matching. |
+| Stock edits by the pharmacy could overwrite a stock change made by a payment at the same moment. | 3.5, 4.2 | Medicine row is locked while it is edited. |
+| Missing prescription file returned 500; a pharmacy that lost approval could still download prescriptions. | 3.4 | 404; approved pharmacies only. |
+| Password-reset / phone-change SMS were always in Swahili. | 14 | Sent in the account's language. |
+| Using the app via token refresh did not count as activity for the 2-year HEDHI rule. | 8.1 | Refresh updates `last_login_at`. |
+
+Decisions taken:
+- Spec 13 "famasia isiyoidhinishwa haiwezi kuingia": an unapproved pharmacy can sign in **only** to see its status and upload
+  its licence (needed for the approval itself); every pharmacy action and its visibility to customers stay blocked until approval.
+- Spec 5.1: `verified_name` (name exactly as on the council register) is now **required** to verify a doctor and is shown
+  publicly next to the badge (`registered_name`).
+
+## Second round (2 December 2026): 15.1 / 15.2 items
+
+| Item | Status | Where |
+|---|---|---|
+| 15.1-2 Payments through one aggregator (M-Pesa + Tigo Pesa first, Airtel later) | Done (code + tests against a fake AzamPay); needs AzamPay sandbox keys to try live | `app/payments/providers.py` (AzamPayProvider), callback `POST /payments/azampay/callback/<token>`, `flask payment-check`, docs/DEPLOYMENT.md section 7 |
+| 15.1-1 Beem SMS with real keys | Done (stricter response checks, startup check, `flask sms-test`); needs your Beem keys and approved sender name | `app/common/sms.py`, docs/DEPLOYMENT.md section 6 |
+| 14 HTTPS hosting | Ready to deploy: Caddy with automatic Let's Encrypt, HSTS, size limit; backup script; server steps | `deploy/Caddyfile`, `deploy/backup.sh`, docs/DEPLOYMENT.md section 5 |
+| 15.2-1 Legal advice | Cannot be done by code. Prepared: brief with 18 questions for a Tanzanian lawyer, draft terms/privacy and health-data consent (sw/en), versioned consent records enforced before health features | `docs/LEGAL_BRIEF.md`, `app/legal/`, `GET /legal`, `POST /legal/consents` |

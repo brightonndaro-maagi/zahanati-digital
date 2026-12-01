@@ -9,7 +9,7 @@ from flask import current_app
 from app.common import crypto
 from app.common.audit import log_action
 from app.common.errors import APIError
-from app.common.timeutils import to_local, utcnow
+from app.common.timeutils import to_local, today_local, utcnow
 from app.extensions import db
 from app.models import HedhiCycle, User
 
@@ -18,6 +18,11 @@ DISCLAIMER = {
     "sw": "Haya ni makadirio tu. Si uhakika na si njia ya kuzuia mimba. Kwa ushauri wa afya muone daktari.",
     "en": "These are estimates only. They are not certain and are not a method of contraception. See a doctor for health advice.",
 }
+
+
+def audit(user, action, entry_id=None):
+    """Spec 14: every access to sensitive data is recorded. Only who/what/when is written, never the content."""
+    log_action(action, user_id=user.id, entity_type="hedhi", entity_id=entry_id or user.id, commit=False)
 
 
 def _pack(d):
@@ -65,6 +70,8 @@ def add(user, d):
     now = utcnow()
     row = HedhiCycle(user_id=user.id, data=_pack(d), created_at=now, updated_at=now)
     db.session.add(row)
+    db.session.flush()
+    audit(user, "hedhi.created", row.id)
     db.session.commit()
     return row, d
 
@@ -80,16 +87,21 @@ def update(user, entry_id, changes):
     row = get_row(user, entry_id)
     d = {**_unpack(row), **changes}
     s, e = d["start_date"], d["end_date"]
+    if s > today_local() or (e and e > today_local()):
+        raise APIError("Dates cannot be in the future", 422)
     if e and (e < s or (e - s).days + 1 > 14):
         raise APIError("Check the dates: the end cannot be before the start and a period lasts at most 14 days", 422)
     _check_overlap(all_entries(user), d, exclude_id=row.id)
     row.data, row.updated_at = _pack(d), utcnow()
+    audit(user, "hedhi.updated", row.id)
     db.session.commit()
     return row, d
 
 
 def delete_one(user, entry_id):
-    db.session.delete(get_row(user, entry_id))
+    row = get_row(user, entry_id)
+    audit(user, "hedhi.deleted", row.id)
+    db.session.delete(row)
     db.session.commit()
 
 

@@ -5,7 +5,7 @@ from flask import current_app
 
 from app.common.audit import log_action
 from app.common.errors import APIError
-from app.common.timeutils import as_utc, to_local, utcnow
+from app.common.timeutils import to_local, utcnow
 from app.consultations.services import get_visible as get_consultation
 from app.extensions import db
 from app.models import Order, Prescription, PrescriptionItem
@@ -97,7 +97,11 @@ def _matches(rx_name, item_name, generic):
     r, name, gen = _norm(rx_name), _norm(item_name), _norm(generic)
     if not r:
         return False
-    return r == name or r in name or (gen and r in gen) or (name and name in r)
+
+    def within(part, whole):   # whole words only: "iron" must not cover "Ironorm", "amoxicillin 50mg" not "amoxicillin 500mg"
+        return bool(part and whole) and f" {part} " in f" {whole} "
+
+    return r == name or within(r, name) or within(r, gen) or within(name, r)
 
 
 def attach_to_order(user, order_id, prescription_id):

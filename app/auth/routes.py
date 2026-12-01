@@ -118,7 +118,9 @@ def otp_verify():
     user.last_login_at = utcnow()
     log_action("auth.login", user_id=user.id, entity_type="user", entity_id=user.id, commit=False)
     db.session.commit()
-    return success({"user": user_schema.dump(user), "is_new_user": created, **_tokens(user)},
+    from app.legal.services import missing, version
+    legal = {"consents_needed": missing(user), "legal_version": version()}   # show /legal and POST /legal/consents if not empty
+    return success({"user": user_schema.dump(user), "is_new_user": created, **legal, **_tokens(user)},
                    "Account created" if created else "Login successful", 201 if created else 200)
 
 
@@ -234,6 +236,8 @@ def refresh():
     if not user or not user.is_active or tokens_revoked_for(user, get_jwt()):
         raise APIError("Account not found, deactivated, or the session has expired", 401)
     token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    user.last_login_at = utcnow()   # opening the app counts as activity (HEDHI data is kept until 2 years without use)
+    db.session.commit()
     return success({"access_token": token, "token_type": "Bearer"}, "Token refreshed")
 
 
@@ -269,7 +273,7 @@ def forgot_password():
     user = User.query.filter_by(phone=phone).first()
     if user and user.role != "patient" and user.is_active:
         try:
-            otp.issue(phone, "password_reset")
+            otp.issue(phone, "password_reset", user.language or "sw")
         except APIError as e:
             if e.status != 429:
                 raise
@@ -354,7 +358,7 @@ def phone_change_request():
     phone = PhoneChangeRequestSchema().load(_json())["phone"]
     if User.query.filter_by(phone=phone).first():
         raise APIError("Phone number is already registered", 409)
-    otp.issue(phone, "phone_change")
+    otp.issue(phone, "phone_change", current_user().language or "sw")
     return success(_otp_info(), "A code has been sent to the new number.")
 
 

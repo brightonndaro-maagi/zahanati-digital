@@ -1,6 +1,7 @@
 from flask import Blueprint, Response, request
 
 from app.common.decorators import approved_pharmacy_required, current_user, roles_required
+from app.legal.services import consent_required
 from app.common.errors import APIError
 from app.common.responses import success
 from app.common.validators import uuid_arg
@@ -25,6 +26,7 @@ def _json(optional=False):
 
 @bp.post("")
 @roles_required("patient")
+@consent_required("terms_privacy")
 @limiter.limit("30 per hour")
 def create_order():
     """Place an order (1 to 20 medicines, all from one pharmacy). Prices are copied into the order.
@@ -163,6 +165,7 @@ def mark_collected(order_id):
 # ---------------- prescriptions ----------------
 @bp.post("/<uid:order_id>/prescription")
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 @limiter.limit("20 per hour")
 def upload_prescription(order_id):
     """Upload the doctor's prescription (multipart/form-data, field 'file'; PDF, JPG or PNG up to 5 MB).
@@ -188,7 +191,7 @@ def upload_prescription(order_id):
 
 
 @bp.get("/<uid:order_id>/prescription")
-@roles_required("pharmacy")
+@approved_pharmacy_required
 def download_prescription(order_id):
     """Pharmacy: read the prescription file of one of its orders (decrypted on the fly, access is audited).
     ---

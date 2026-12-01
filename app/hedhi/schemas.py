@@ -1,6 +1,6 @@
-from datetime import date
-
 from marshmallow import EXCLUDE, Schema, ValidationError, fields, validate, validates, validates_schema
+
+from app.common.timeutils import today_local
 
 
 class CycleSchema(Schema):
@@ -15,7 +15,7 @@ class CycleSchema(Schema):
 
     @validates("start_date")
     def _start(self, v, **kw):
-        if v > date.today():
+        if v > today_local():
             raise ValidationError("The start date cannot be in the future.")
 
     @validates_schema
@@ -24,7 +24,7 @@ class CycleSchema(Schema):
         if s and e:
             if e < s:
                 raise ValidationError("The end date cannot be before the start date.", "end_date")
-            if e > date.today():
+            if e > today_local():
                 raise ValidationError("The end date cannot be in the future.", "end_date")
             if (e - s).days + 1 > 14:
                 raise ValidationError("A period cannot last more than 14 days. Please check the dates.", "end_date")

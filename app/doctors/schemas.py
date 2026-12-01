@@ -52,10 +52,14 @@ class DoctorPublicSchema(_B):
     specialisations = fields.Nested(SpecialisationSchema, many=True)
     council = fields.String()
     verified_badge = fields.Method("_badge")
+    registered_name = fields.Method("_registered_name")   # name as on the council register, shown next to the badge
     workplaces = fields.Nested(WorkplaceSchema, many=True)
 
     def _badge(self, d):
         return d.can_practice
+
+    def _registered_name(self, d):
+        return d.verified_name if d.can_practice else None
 
 
 class DoctorPrivateSchema(DoctorPublicSchema):

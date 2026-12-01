@@ -1,5 +1,5 @@
 from app.extensions import db
-from app.models.base import TimestampMixin, fk, uuid_pk
+from app.models.base import EncryptedText, TimestampMixin, fk, uuid_pk
 
 
 class PatientProfile(TimestampMixin, db.Model):
@@ -27,7 +27,7 @@ class MedicalRecord(TimestampMixin, db.Model):
     recorded_by_user_id = fk("users.id", nullable=True)
     record_type = db.Column(db.String(30), nullable=False)  # history, allergy, chronic_condition, surgery, immunisation, lab_result
     title = db.Column(db.String(150), nullable=False)
-    description = db.Column(db.Text)
+    description = db.Column(EncryptedText)  # encrypted at rest
     record_date = db.Column(db.Date)
 
     patient = db.relationship("PatientProfile", back_populates="medical_records")

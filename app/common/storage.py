@@ -6,6 +6,7 @@ from pathlib import Path
 from flask import current_app
 
 from app.common import crypto
+from app.common.errors import APIError
 
 
 def _root():
@@ -33,7 +34,12 @@ def save_encrypted(data: bytes) -> str:
 
 
 def read_decrypted(key: str) -> bytes:
-    return crypto.decrypt(_path(key).read_bytes())
+    try:
+        raw = _path(key).read_bytes()
+    except (FileNotFoundError, ValueError):
+        current_app.logger.error("Stored file %s is missing", key)
+        raise APIError("The stored file is no longer available", 404)
+    return crypto.decrypt(raw)
 
 
 def delete(key: str):

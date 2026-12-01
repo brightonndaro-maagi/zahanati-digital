@@ -20,7 +20,7 @@ def create_app(config_name=None):
                 raise RuntimeError(f"Missing required configuration: {key} (set it in .env)")
         if not app.config["FILE_ENCRYPTION_KEYS"]:
             if app.config["DEBUG"]:
-                app.logger.warning("FILE_ENCRYPTION_KEYS is not set: prescription uploads are disabled. Run: flask generate-fernet-key")
+                app.logger.warning("FILE_ENCRYPTION_KEYS is not set: prescription/licence uploads, HEDHI, chat and medical records will answer 503. Run: flask generate-fernet-key")
             else:
                 raise RuntimeError("FILE_ENCRYPTION_KEYS is required (run: flask generate-fernet-key)")
         if not app.config["PAYMENT_CALLBACK_SECRET"] or len(app.config["PAYMENT_CALLBACK_SECRET"]) < 24:
@@ -31,6 +31,16 @@ def create_app(config_name=None):
         if not app.config["DEBUG"] and app.config["PAYMENT_PROVIDER"] == "simulator" and not app.config["ALLOW_PAYMENT_SIMULATOR"]:
             raise RuntimeError("PAYMENT_PROVIDER 'simulator' is not a real payment provider. Add a provider adapter "
                                "(app/payments/providers.py) or set ALLOW_PAYMENT_SIMULATOR=true for a demo.")
+        if app.config["PAYMENT_PROVIDER"] == "azampay":
+            missing = [k for k in ("AZAMPAY_APP_NAME", "AZAMPAY_CLIENT_ID", "AZAMPAY_CLIENT_SECRET") if not app.config.get(k)]
+            if len(app.config.get("AZAMPAY_CALLBACK_TOKEN") or "") < 24:
+                missing.append("AZAMPAY_CALLBACK_TOKEN (24+ random characters)")
+            if missing:
+                raise RuntimeError("PAYMENT_PROVIDER=azampay needs: " + ", ".join(missing))
+        if not app.config["DEBUG"] and app.config["SMS_PROVIDER"] == "beem":
+            missing = [k for k in ("BEEM_API_KEY", "BEEM_SECRET_KEY", "BEEM_SOURCE_ADDR") if not app.config.get(k)]
+            if missing:
+                raise RuntimeError("SMS_PROVIDER=beem needs: " + ", ".join(missing))
         if not app.config["DEBUG"] and app.config["SMS_PROVIDER"] != "beem":
             raise RuntimeError("SMS_PROVIDER must be 'beem' outside development (OTP codes must never be logged)")
 
@@ -92,7 +102,7 @@ def _register_swagger(app):
                                            "description": "Type: Bearer <access_token>"}},
         "tags": [{"name": t} for t in ("Auth", "Patients", "Doctors", "Availability", "Specialisations", "Appointments", "Pharmacies",
                                        "Medicines", "Pharmacy catalogue", "Orders", "Payments", "Prescriptions", "Consultations",
-                                       "Notifications", "Content", "HEDHI", "Admin", "Admin content")],
+                                       "Notifications", "Content", "HEDHI", "Licences", "Legal", "Admin", "Admin content")],
     }
     config = {"headers": [], "specs": [{"endpoint": "apispec", "route": "/api/openapi.json",
                                         "rule_filter": lambda rule: rule.rule.startswith("/api/v1"), "model_filter": lambda tag: True}],
@@ -142,6 +152,8 @@ def _register_blueprints(app):
     from app.hedhi.routes import bp as hedhi_bp
     from app.admin.management import bp as admin_management_bp
     from app.notifications.routes import bp as notifications_bp
+    from app.licences.routes import bp as licences_bp, admin_bp as admin_licences_bp
+    from app.legal.routes import bp as legal_bp
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
     if app.config["FEATURE_APPOINTMENTS"]:
         app.register_blueprint(availability_bp, url_prefix="/api/v1/doctors")
@@ -161,6 +173,9 @@ def _register_blueprints(app):
     app.register_blueprint(admin_bp, url_prefix="/api/v1/admin")
     app.register_blueprint(content_admin_bp, url_prefix="/api/v1/admin")
     app.register_blueprint(admin_management_bp, url_prefix="/api/v1/admin")
+    app.register_blueprint(admin_licences_bp, url_prefix="/api/v1/admin")
+    app.register_blueprint(licences_bp, url_prefix="/api/v1/licences")
+    app.register_blueprint(legal_bp, url_prefix="/api/v1/legal")
     app.register_blueprint(content_public_bp, url_prefix="/api/v1")
     app.register_blueprint(hedhi_bp, url_prefix="/api/v1/hedhi")
 
@@ -228,6 +243,33 @@ def _register_cli(app):
         db.session.commit()
         click.echo("Specialisations seeded.")
 
+    @app.cli.command("sms-test")
+    @click.argument("phone")
+    def sms_test(phone):
+        """Send one test SMS through the configured gateway (checks Beem keys and the sender name)."""
+        from app.common.phone import normalize_phone
+        from app.common.sms import SMSError, get_gateway
+        number = normalize_phone(phone)
+        if not number:
+            raise click.ClickException("Invalid Tanzanian mobile number")
+        try:
+            result = get_gateway().send(number, "Zahanati Digital: SMS ya majaribio / test message.")
+        except SMSError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"SMS accepted by {app.config['SMS_PROVIDER']}: {result or 'ok'}")
+
+    @app.cli.command("payment-check")
+    def payment_check():
+        """Check that the payment provider credentials work (AzamPay: requests an access token)."""
+        from app.payments.providers import PaymentProviderError, get_provider
+        try:
+            provider = get_provider()
+            if hasattr(provider, "_token"):
+                provider._token(force=True)
+        except PaymentProviderError as e:
+            raise click.ClickException(str(e))
+        click.echo(f"Payment provider '{app.config['PAYMENT_PROVIDER']}' is configured correctly.")
+
     @app.cli.command("generate-fernet-key")
     def generate_fernet_key():
         """Print a new key for FILE_ENCRYPTION_KEYS."""
@@ -251,6 +293,27 @@ def _register_cli(app):
         """Fail payments with no provider confirmation after PAYMENT_TIMEOUT_MINUTES and release their stock."""
         from app.payments.services import expire_pending
         click.echo(f"Failed {expire_pending()} stuck payment(s).")
+
+    @app.cli.command("encrypt-health-data")
+    def encrypt_health_data_cmd():
+        """Encrypt chat messages, clinical notes and medical records written before encryption was switched on. Safe to re-run."""
+        from sqlalchemy.orm.attributes import flag_modified
+        from app.common.crypto import TOKEN_PREFIX
+        from app.models import Consultation, ConsultationMessage, MedicalRecord
+        targets = [(ConsultationMessage, ("body",)), (Consultation, ("notes", "diagnosis", "treatment_recommendations")),
+                   (MedicalRecord, ("description",))]
+        done = 0
+        for model, cols in targets:
+            for col in cols:
+                column = getattr(model, col)
+                # read the raw stored value (no decryption) to find rows that are still plain text
+                ids = [r[0] for r in db.session.query(model.id, db.cast(column, db.Text)).all()
+                       if r[1] is not None and not r[1].startswith(TOKEN_PREFIX)]
+                for row in model.query.filter(model.id.in_(ids)).all() if ids else []:
+                    flag_modified(row, col)   # value is unchanged; re-saving it writes the encrypted form
+                    done += 1
+        db.session.commit()
+        click.echo(f"Encrypted {done} value(s).")
 
     @app.cli.command("purge-inactive-hedhi")
     def purge_inactive_hedhi_cmd():

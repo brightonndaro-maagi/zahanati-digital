@@ -94,7 +94,7 @@ def get_me():
 @bp.route("/me", methods=["PUT", "PATCH"])
 @roles_required("doctor")
 def update_me():
-    """Update my profile.
+    """Update my profile. Changing the name of a verified doctor removes the badge until an admin verifies it again.
     ---
     tags: [Doctors]
     security: [{Bearer: []}]
@@ -104,8 +104,12 @@ def update_me():
     """
     user, prof = current_user(), services.require_profile(current_user())
     data = DoctorUpdateSchema().load(_json(), partial=request.method == "PATCH")
+    renamed = any(k in data and (data[k] or "").strip() != (getattr(prof, k) or "").strip() for k in ("first_name", "last_name"))
     for k, v in data.items():
         setattr(prof, k, v)
+    if renamed:
+        # the verified badge vouches for a name on the council register: a new name must be checked again (spec 5.1, 5.3)
+        services.reset_verification_if_needed(prof, user.id, "name changed")
     log_action("doctor.profile_updated", user_id=user.id, entity_type="doctor_profile", entity_id=prof.id, commit=False)
     db.session.commit()
     return success(private_schema.dump(prof), "Profile updated")

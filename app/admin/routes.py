@@ -60,13 +60,15 @@ def get_doctor(doctor_id):
 @bp.post("/doctors/<uid:doctor_id>/verify")
 @roles_required("admin")
 def verify_doctor(doctor_id):
-    """Verify a doctor. Optional body: {verified_name} = the name exactly as on the council register.
+    """Verify a doctor after checking the council register (MCT, or the Zanzibar council). Body: {verified_name} = the name
+    exactly as it appears on the register (required, spec 5.1). It is shown with the verified badge.
     ---
     tags: [Admin]
     security: [{Bearer: []}]
     responses:
       200: {description: Verified}
       409: {description: No licence credential}
+      422: {description: verified_name missing}
     """
     body = request.get_json(silent=True)
     name = (body.get("verified_name") or "").strip()[:160] if isinstance(body, dict) else ""

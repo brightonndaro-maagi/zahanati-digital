@@ -2,6 +2,7 @@ from flask import Blueprint, request
 from app.common.access import doctor_can_access_patient
 from app.common.audit import log_action
 from app.common.decorators import current_user, roles_required
+from app.legal.services import consent_required
 from app.common.errors import APIError
 from app.common.responses import paginate, success
 from app.extensions import db
@@ -82,6 +83,7 @@ def list_my_records():
 
 @bp.post("/me/medical-records")
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 def add_my_record():
     """Add a medical history entry.
     ---
@@ -125,6 +127,7 @@ def get_my_record(record_id):
 
 @bp.route("/me/medical-records/<uid:record_id>", methods=["PUT", "PATCH"])
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 def update_my_record(record_id):
     """Update a record I created.
     ---
