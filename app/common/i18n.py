@@ -165,7 +165,21 @@ SW = {
     "Code must be 6 digits.": "Msimbo lazima uwe na tarakimu 6.", "Minimum 2 characters.": "Angalau herufi 2.",
     "The start date cannot be in the future.": "Tarehe ya kuanza haiwezi kuwa ya baadaye.", "The end date cannot be before the start date.": "Tarehe ya kuisha haiwezi kuwa kabla ya kuanza.",
     "A period cannot last more than 14 days. Please check the dates.": "Hedhi haiwezi kudumu zaidi ya siku 14. Tafadhali hakiki tarehe.",
-    "Date of birth cannot be in the future.": "Tarehe ya kuzaliwa haiwezi kuwa ya baadaye.", "Record date cannot be in the future.": "Tarehe ya rekodi haiwezi kuwa ya baadaye.",
+    "Date of birth cannot be in the future.": "Tarehe ya kuzaliwa haiwezi kuwa ya baadaye.",
+    # --- licence documents, HEDHI, storage
+    "Attach the licence as form field 'file'": "Ambatisha leseni kwenye sehemu ya fomu 'file'",
+    "Document not found": "Hati haipatikani", "Licence document uploaded": "Hati ya leseni imepakiwa",
+    "Licence document removed": "Hati ya leseni imeondolewa",
+    "You have uploaded the maximum number of licence documents. Remove an old one first.": "Umefikia idadi ya juu ya hati za leseni. Ondoa ya zamani kwanza.",
+    "role must be 'doctor' or 'pharmacy'": "role lazima iwe 'doctor' au 'pharmacy'",
+    "Dates cannot be in the future": "Tarehe haziwezi kuwa za baadaye",
+    "The stored file is no longer available": "Faili lililohifadhiwa halipatikani tena",
+    # --- legal consent, doctor verification, payments
+    "Enter the doctor's name exactly as it appears on the council register": "Weka jina la daktari kama lilivyo kwenye rejista ya baraza",
+    "Please accept the terms and give consent before using this service": "Tafadhali kubali masharti na utoe ridhaa kabla ya kutumia huduma hii",
+    "There is no consent to withdraw": "Hakuna ridhaa ya kuondoa",
+    "These terms have changed. Please read the latest version and accept it.": "Masharti haya yamebadilika. Tafadhali soma toleo jipya na ulikubali.",
+    "Thank you. Your consent has been recorded.": "Asante. Ridhaa yako imehifadhiwa.", "Consent withdrawn": "Ridhaa imeondolewa", "Record date cannot be in the future.": "Tarehe ya rekodi haiwezi kuwa ya baadaye.",
 }
 PATTERNS = [
     (r"Invalid (status|role|payment_status) filter", lambda m: "Kichujio cha %s si sahihi" % m.group(1)),

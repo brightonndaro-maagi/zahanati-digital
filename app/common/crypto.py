@@ -25,3 +25,19 @@ def decrypt(token: bytes) -> bytes:
     except InvalidToken:
         current_app.logger.error("Stored file could not be decrypted (wrong key or corrupted file)")
         raise APIError("The stored file could not be read", 500)
+
+
+# ---------------- text columns (chat messages, clinical notes, medical records) ----------------
+TOKEN_PREFIX = "gAAAAA"   # every Fernet token starts like this (version byte 0x80 + timestamp)
+
+
+def encrypt_text(value: str) -> str:
+    return encrypt(value.encode("utf-8")).decode("ascii")
+
+
+def decrypt_text(value: str) -> str:
+    """Values written before encryption was switched on are plain text and are returned unchanged
+    (run `flask encrypt-health-data` once to encrypt them)."""
+    if not value.startswith(TOKEN_PREFIX):
+        return value
+    return decrypt(value.encode("ascii")).decode("utf-8")

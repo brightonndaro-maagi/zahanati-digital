@@ -10,8 +10,8 @@ Marshmallow, ReportLab, Flasgger (Swagger/OpenAPI), pytest, Docker**.
 
 | | |
 |---|---|
-| Endpoints | **152**, all documented in Swagger UI (`/api/docs/`) and [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md) |
-| Tests | **211** automated tests (PostgreSQL: all pass; SQLite: 203 pass, 8 concurrency tests need PostgreSQL) |
+| Endpoints | **162**, all documented in Swagger UI (`/api/docs/`) and [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md) |
+| Tests | **240** automated tests (8 concurrency tests need PostgreSQL; on SQLite they are skipped) |
 | Roles | Patient, Doctor, Pharmacy, Administrator (role-based access control + ownership checks) |
 | Languages | Kiswahili and English (API messages, notifications, SMS) |
 
@@ -23,12 +23,14 @@ Marshmallow, ReportLab, Flasgger (Swagger/OpenAPI), pytest, Docker**.
 | **Medicines & pharmacies** | Approved pharmacies only are visible. Search (2+ letters), ordered *available first, nearest, cheapest*. Stock shown as available / finished. Price changes are visible immediately; orders keep the price they were placed at. |
 | **Orders** | 1-20 medicines from one pharmacy. Unpaid orders expire after 24 h. Prescription medicines need an approved prescription before payment. States: `new`, `ready`, `collected`, `cancelled`, `expired`. |
 | **Prescriptions** | Upload a photo/PDF (max 5 MB, type checked by content, **encrypted**, deleted after 2 years) or attach an electronic prescription written by a doctor. Pharmacy approves or rejects. |
-| **Payments** | M-Pesa / Tigo Pesa / Airtel Money flow: stock is held only while a payment is in progress, **HMAC-signed callback**, idempotent, one active payment per order (enforced by the database), timeouts, refunds recorded by the pharmacy. |
+| **Payments** | **AzamPay** adapter (M-Pesa, Mixx by Yas/Tigo Pesa; Airtel ready) with a protected callback; flow: stock is held only while a payment is in progress, **HMAC-signed callback**, idempotent, one active payment per order (enforced by the database), timeouts, refunds recorded by the pharmacy. |
 | **Doctors** | Registration with council (Tanganyika/Zanzibar) and unique licence number, admin verification, licence status, public verified badge, work history, dashboard, text consultations with a 24 h reply target and a "chat is not an emergency, call 112" notice, electronic prescriptions as PDF. |
 | **Appointments** | Weekly availability, booking, rescheduling, accept/reject/cancel, **double-booking prevented** (overlap checks + row locks + unique index). Can be switched off (`FEATURE_APPOINTMENTS=false`). |
 | **Content** | First-aid guides (public) and reproductive-health education: admin drafts, **one named reviewer approves each edition**, editing keeps the approved text live until re-approved. |
 | **HEDHI** | Every entry encrypted at rest; estimates (next period, ovulation, fertile window), signs to see a doctor, export, delete everything, auto-delete after 2 years of inactivity. |
-| **Admin** | Dashboard, user search and (de)activation, doctor and pharmacy approval, payments, refunds, content review, searchable audit log. |
+| **Admin** | Dashboard, user search and (de)activation, doctor and pharmacy approval, uploaded licence documents, payments, refunds, content review, searchable audit log. |
+| **Legal (PDPA 2022)** | Public terms/privacy and health-data consent texts (sw/en, drafts for the lawyer), versioned consent records, withdrawal; health features need consent. See [docs/LEGAL_BRIEF.md](docs/LEGAL_BRIEF.md). |
+| **Health data at rest** | HEDHI entries, prescription and licence files, chat messages, clinical notes and medical-record descriptions are encrypted with `FILE_ENCRYPTION_KEYS`. After upgrading an existing database run `flask encrypt-health-data` once. |
 
 ## Quick start (local, terminal)
 
@@ -67,9 +69,9 @@ In development the SMS codes are printed in the server terminal (`SMS_PROVIDER=c
 ### Run the tests
 
 ```bash
-FLASK_ENV=testing python -m pytest -q                    # SQLite, no setup needed: 203 passed, 8 skipped
+FLASK_ENV=testing python -m pytest -q                    # SQLite, no setup needed: 232 passed, 8 skipped
 sudo -u postgres psql -c "CREATE DATABASE zahanati_test OWNER zahanati;"
-TEST_DATABASE_URL=postgresql+psycopg2://zahanati:zahanati@localhost:5432/zahanati_test python -m pytest -q   # 211 passed
+TEST_DATABASE_URL=postgresql+psycopg2://zahanati:zahanati@localhost:5432/zahanati_test python -m pytest -q   # 240 passed
 ```
 
 The PostgreSQL run also executes the **race-condition tests** (many people paying for the last unit, double-click on

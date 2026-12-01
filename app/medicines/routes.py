@@ -106,8 +106,11 @@ def pharmacy_catalogue(pharmacy_id):
 
 
 # ---------------- pharmacy owner ----------------
-def _own_medicine(medicine_id):
-    m = Medicine.query.filter_by(id=medicine_id, pharmacy_id=current_user().pharmacy_profile.id).first()
+def _own_medicine(medicine_id, lock=False):
+    q = Medicine.query.filter_by(id=medicine_id, pharmacy_id=current_user().pharmacy_profile.id)
+    if lock:  # stock is also changed by payments (hold/release): lock the row so neither change is lost
+        q = q.populate_existing().with_for_update()
+    m = q.first()
     if not m:
         raise APIError("Medicine not found", 404)
     return m
@@ -194,7 +197,7 @@ def update_my_medicine(medicine_id):
       409: {description: Duplicate name}
       422: {description: Validation failed}
     """
-    m = _own_medicine(medicine_id)
+    m = _own_medicine(medicine_id, lock=True)
     data = schema.load(_json(), partial=request.method == "PATCH")
     if request.method == "PATCH":  # load_default must not overwrite fields that were not sent
         sent = _json()
@@ -213,5 +216,5 @@ def remove_my_medicine(medicine_id):
       200: {description: Removed}
       404: {description: Not found}
     """
-    services.delist(_own_medicine(medicine_id), current_user())
+    services.delist(_own_medicine(medicine_id, lock=True), current_user())
     return success(message="Medicine removed from sale")

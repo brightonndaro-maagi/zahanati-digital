@@ -1,6 +1,7 @@
 from flask import Blueprint, request
 
 from app.common.decorators import current_user, roles_required, verified_doctor_required
+from app.legal.services import consent_required
 from app.common.errors import APIError
 from app.common.responses import paginate, success
 from app.consultations import services
@@ -24,6 +25,7 @@ def _flag(name):
 
 @bp.post("")
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 @limiter.limit("10 per hour")
 def start_consultation():
     """Start a text consultation with any verified doctor (no prior relationship needed).
@@ -116,6 +118,7 @@ def get_messages(consultation_id):
 
 @bp.post("/<uid:consultation_id>/messages")
 @roles_required("patient", "doctor")
+@consent_required("terms_privacy", "health_data")
 @limiter.limit("120 per hour")
 def send_message(consultation_id):
     """Send a text message (max 2000 characters). Closed consultations and unverified doctors cannot receive messages.

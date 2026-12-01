@@ -116,7 +116,9 @@ def new_doctor(app, client, admin_headers):
         d = _register_staff(app, client, "doctor", body)
         did = User.query.filter_by(phone=body["phone"]).one().doctor_profile.id
         if verified:
-            assert client.post(f"/api/v1/admin/doctors/{did}/verify", headers=admin_headers).status_code == 200
+            r = client.post(f"/api/v1/admin/doctors/{did}/verify", headers=admin_headers,
+                            json={"verified_name": f"{body['first_name']} {body['last_name']}"})
+            assert r.status_code == 200, r.get_json()
         return auth(d["access_token"]), did
     return _new
 

@@ -1,7 +1,7 @@
 import json
 
 from flask import Blueprint, request
-from marshmallow import EXCLUDE, Schema, ValidationError, fields, validate
+from marshmallow import EXCLUDE, Schema, fields, validate
 
 from app.common.decorators import approved_pharmacy_required, current_user, roles_required
 from app.common.errors import APIError
@@ -110,6 +110,48 @@ def callback():
     except (ValueError, TypeError):
         raise APIError("Invalid JSON", 400)
     payment, changed = services.handle_callback(data)
+    return success({"payment_id": payment.id, "status": payment.status, "changed": changed}, "Callback processed")
+
+
+@bp.post("/payments/azampay/callback/<token>")
+@limiter.exempt
+def azampay_callback(token):
+    """Payment result from AzamPay. Register this URL in the AzamPay portal as the callback URL:
+    https://<your-domain>/api/v1/payments/azampay/callback/<AZAMPAY_CALLBACK_TOKEN>.
+    Protection: the secret token in the URL (only you and AzamPay know it), optionally the callback password in the
+    body (AZAMPAY_CALLBACK_PASSWORD) and an IP allow-list (AZAMPAY_CALLBACK_IPS); the amount must match the payment.
+    Duplicate deliveries are acknowledged without changing anything.
+    ---
+    tags: [Payments]
+    parameters:
+      - in: path
+        name: token
+        type: string
+        required: true
+      - in: body
+        name: body
+        required: true
+        schema:
+          type: object
+          required: [utilityref, transactionstatus]
+          properties:
+            utilityref: {type: string, description: "our payment id (the externalId sent at checkout)"}
+            transactionstatus: {type: string, enum: [success, failure]}
+            amount: {type: string}
+            msisdn: {type: string}
+            operator: {type: string}
+            reference: {type: string}
+            message: {type: string}
+            password: {type: string}
+    responses:
+      200: {description: Processed (or duplicate)}
+      401: {description: Wrong token, password or source address}
+      404: {description: Unknown payment}
+      409: {description: Conflicting final state}
+      422: {description: Amount mismatch or invalid body}
+    """
+    body = services.verify_azampay_callback(token, request.get_json(silent=True))
+    payment, changed = services.handle_callback(body)
     return success({"payment_id": payment.id, "status": payment.status, "changed": changed}, "Callback processed")
 
 

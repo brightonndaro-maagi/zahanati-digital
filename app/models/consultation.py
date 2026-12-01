@@ -1,5 +1,5 @@
 from app.extensions import db
-from app.models.base import TimestampMixin, fk, utcnow, uuid_pk
+from app.models.base import EncryptedText, TimestampMixin, fk, utcnow, uuid_pk
 
 
 class Consultation(TimestampMixin, db.Model):
@@ -14,9 +14,9 @@ class Consultation(TimestampMixin, db.Model):
     closed_at = db.Column(db.DateTime(timezone=True))
     patient_id = fk("patient_profiles.id", nullable=False, index=True)
     doctor_id = fk("doctor_profiles.id", nullable=False, index=True)
-    notes = db.Column(db.Text)
-    diagnosis = db.Column(db.Text)
-    treatment_recommendations = db.Column(db.Text)
+    notes = db.Column(EncryptedText)  # encrypted at rest
+    diagnosis = db.Column(EncryptedText)  # encrypted at rest
+    treatment_recommendations = db.Column(EncryptedText)  # encrypted at rest
     # Extension points for future video consultation (not used in MVP)
     mode = db.Column(db.String(20), nullable=False, default="in_person")
     external_session_ref = db.Column(db.String(255))
@@ -35,7 +35,7 @@ class ConsultationMessage(db.Model):
     consultation_id = fk("consultations.id", nullable=False)
     sender_user_id = fk("users.id", nullable=False)
     sender_role = db.Column(db.String(10), nullable=False)  # patient | doctor
-    body = db.Column(db.Text, nullable=False)
+    body = db.Column(EncryptedText, nullable=False)  # encrypted at rest
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     read_at = db.Column(db.DateTime(timezone=True))
 

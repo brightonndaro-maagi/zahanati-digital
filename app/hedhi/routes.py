@@ -4,9 +4,10 @@ from flask import Blueprint, request
 
 from app.common.audit import log_action
 from app.common.decorators import current_user, roles_required
+from app.legal.services import consent_required
 from app.common.errors import APIError
 from app.common.responses import success
-from app.extensions import limiter
+from app.extensions import db, limiter
 from app.hedhi import services
 from app.hedhi.schemas import CycleSchema
 
@@ -23,6 +24,7 @@ def _json():
 
 @bp.post("/cycles")
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 @limiter.limit("60 per hour")
 def add_cycle():
     """Log a period. Stored encrypted; only you can read it.
@@ -62,7 +64,10 @@ def list_cycles():
     responses:
       200: {description: Entries}
     """
-    return success([services.entry_dict(r, d) for r, d in services.all_entries(current_user())])
+    items = services.all_entries(current_user())
+    services.audit(current_user(), "hedhi.viewed")
+    db.session.commit()
+    return success([services.entry_dict(r, d) for r, d in items])
 
 
 @bp.get("/cycles/<uid:entry_id>")
@@ -77,11 +82,15 @@ def get_cycle(entry_id):
       404: {description: Not found}
     """
     row = services.get_row(current_user(), entry_id)
-    return success(services.entry_dict(row, services._unpack(row)))
+    data = services.entry_dict(row, services._unpack(row))
+    services.audit(current_user(), "hedhi.viewed", row.id)
+    db.session.commit()
+    return success(data)
 
 
 @bp.route("/cycles/<uid:entry_id>", methods=["PUT", "PATCH"])
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 def update_cycle(entry_id):
     """Change a logged period.
     ---
@@ -115,6 +124,7 @@ def delete_cycle(entry_id):
 
 @bp.get("/insights")
 @roles_required("patient")
+@consent_required("terms_privacy", "health_data")
 def insights():
     """Estimates from your logged periods: current phase, next period, ovulation, fertile window, and signs that
     you should see a doctor (with the doctor search path). Optional ?on=YYYY-MM-DD computes the estimates for another day.
@@ -132,7 +142,10 @@ def insights():
             on = date.fromisoformat(request.args["on"])
         except ValueError:
             raise APIError("'on' must be a date in YYYY-MM-DD format", 422)
-    return success(services.insights(current_user(), on))
+    data = services.insights(current_user(), on)
+    services.audit(current_user(), "hedhi.insights_viewed")
+    db.session.commit()
+    return success(data)
 
 
 @bp.get("/export")

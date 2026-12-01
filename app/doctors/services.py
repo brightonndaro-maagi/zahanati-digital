@@ -42,6 +42,9 @@ def ensure_license_unique(number, exclude_credential_id=None):
 def verify(profile, admin, verified_name=None):
     if not any(c.credential_type == "license" and c.license_number for c in profile.credentials):
         raise APIError("Doctor has no licence credential to verify", 409)
+    if not verified_name or len(verified_name) < 3:
+        raise APIError("Enter the doctor's name exactly as it appears on the council register", 422,
+                       {"verified_name": ["Required."]})
     profile.verification_status = "verified"
     profile.verified_at = datetime.now(timezone.utc)
     profile.verified_by_id = admin.id

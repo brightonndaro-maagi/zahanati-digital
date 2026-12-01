@@ -6,7 +6,7 @@ Generated from the OpenAPI spec (`/api/openapi.json`). Interactive version: **`/
 - Language: `Accept-Language: sw|en` (or `?lang=`). Success: `{success, message, data, meta?}`. Errors: `{success:false, message, errors?, request_id}`.
 - Pagination: `?page=&per_page=` (max 100); lists return `meta: {page, per_page, total, pages}`.
 
-**152 endpoints**
+**162 endpoints**
 
 ## Auth
 
@@ -455,7 +455,7 @@ Responses: `200` Profile; `401` Missing, invalid or expired token; `403` Your ro
 
 ### PUT `/api/v1/doctors/me`
 
-Update my profile.
+Update my profile. Changing the name of a verified doctor removes the badge until an admin verifies it again.
 
 **Authentication:** Bearer access token; allowed roles: doctor.
 
@@ -475,7 +475,7 @@ Responses: `200` Updated; `401` Missing, invalid or expired token; `403` Your ro
 
 ### PATCH `/api/v1/doctors/me`
 
-Update my profile.
+Update my profile. Changing the name of a verified doctor removes the badge until an admin verifies it again.
 
 **Authentication:** Bearer access token; allowed roles: doctor.
 
@@ -1180,6 +1180,7 @@ Responses: `200` Ready; `401` Missing, invalid or expired token; `403` Your role
 |---|---|---|
 | POST | `/api/v1/orders/{order_id}/pay` | patient |
 | POST | `/api/v1/orders/{order_id}/refund` | pharmacy |
+| POST | `/api/v1/payments/azampay/callback/{token}` | public |
 | POST | `/api/v1/payments/callback` | public |
 
 ### POST `/api/v1/orders/{order_id}/pay`
@@ -1215,6 +1216,28 @@ Request body:
 ```
 
 Responses: `200` Refund recorded; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` Order not found; `409` Order not paid; `422` Invalid amount; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### POST `/api/v1/payments/azampay/callback/{token}`
+
+https://<your-domain>/api/v1/payments/azampay/callback/<AZAMPAY_CALLBACK_TOKEN>.<br/>Protection: the secret token in the URL (only you and AzamPay know it), optionally the callback password in the<br/>body (AZAMPAY_CALLBACK_PASSWORD) and an IP allow-list (AZAMPAY_CALLBACK_IPS); the amount must match the payment.<br/>Duplicate deliveries are acknowledged without changing anything.<br/>
+
+**Authentication:** none (public endpoint).
+
+Request body:
+
+```json
+{
+  "amount": "3000",
+  "message": "Payment successful",
+  "msisdn": "255712345678",
+  "operator": "Mpesa",
+  "reference": "AZM-0a1b2c3d",
+  "transactionstatus": "success",
+  "utilityref": "3f2a8c1e-5b7d-4c0a-9e21-8a6f0d4b7c15"
+}
+```
+
+Responses: `200` Processed (or duplicate); `401` Wrong token; `404` Unknown payment; `409` Conflicting final state; `422` Amount mismatch or invalid body; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
 
 ### POST `/api/v1/payments/callback`
 
@@ -1278,7 +1301,7 @@ Responses: `201` Issued; `401` Missing, invalid or expired token; `403` Doctor n
 
 Pharmacy: read the prescription file of one of its orders (decrypted on the fly, access is audited).
 
-**Authentication:** Bearer access token; allowed roles: pharmacy.
+**Authentication:** Bearer access token; allowed roles: pharmacy (approved pharmacy).
 
 Responses: `200` The file; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` No order or no file; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
 
@@ -1696,6 +1719,93 @@ you should see a doctor (with the doctor search path). Optional ?on=YYYY-MM-DD c
 
 Responses: `200` Insights; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `422` Invalid date; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
 
+## Licences
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/api/v1/licences/me` | doctor, pharmacy |
+| POST | `/api/v1/licences/me` | doctor, pharmacy |
+| DELETE | `/api/v1/licences/me/{doc_id}` | doctor, pharmacy |
+
+### GET `/api/v1/licences/me`
+
+My uploaded licence documents (metadata only).
+
+**Authentication:** Bearer access token; allowed roles: doctor, pharmacy.
+
+Responses: `200` List of documents; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### POST `/api/v1/licences/me`
+
+PDF, JPG or PNG up to 5 MB; optional form field 'note'). Allowed while your account is still pending.<br/>The file is encrypted and only administrators can open it.<br/>
+
+**Authentication:** Bearer access token; allowed roles: doctor, pharmacy.
+
+Request: `multipart/form-data` with the file in field `file` (PDF/JPG/PNG, max 5 MB).
+
+Responses: `201` Uploaded; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `409` Too many documents; `413` File larger than 5 MB; `422` Missing file; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### DELETE `/api/v1/licences/me/{doc_id}`
+
+Remove one of my licence documents (for example a wrong or blurred upload). The file is deleted from disk.
+
+**Authentication:** Bearer access token; allowed roles: doctor, pharmacy.
+
+Responses: `200` Removed; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` Not found; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+## Legal
+
+| Method | Path | Who |
+|---|---|---|
+| GET | `/api/v1/legal` | public |
+| POST | `/api/v1/legal/consents` | any signed-in user |
+| GET | `/api/v1/legal/consents/me` | any signed-in user |
+| DELETE | `/api/v1/legal/consents/{kind}` | any signed-in user |
+
+### GET `/api/v1/legal`
+
+version. Public, so they can be read before signing up.<br/>
+
+**Authentication:** none (public endpoint).
+
+Responses: `200` Documents and current version; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### POST `/api/v1/legal/consents`
+
+Send the version you showed the user; an outdated version is refused.<br/>
+
+**Authentication:** Bearer access token; any signed-in user.
+
+Request body:
+
+```json
+{
+  "kinds": [
+    "terms_privacy",
+    "health_data"
+  ],
+  "version": "2026-12-02"
+}
+```
+
+Responses: `200` Recorded; `401` Missing, invalid or expired token; `409` The documents changed; show the new version; `422` Validation failed; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### GET `/api/v1/legal/consents/me`
+
+Which documents I have accepted (current version) and which are still needed.
+
+**Authentication:** Bearer access token; any signed-in user.
+
+Responses: `200` Consent status; `401` Missing, invalid or expired token; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### DELETE `/api/v1/legal/consents/{kind}`
+
+yours to export or delete (HEDHI export/delete keep working).<br/>
+
+**Authentication:** Bearer access token; any signed-in user.
+
+Responses: `200` Withdrawn; `401` Missing, invalid or expired token; `404` No such consent; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
 ## Admin
 
 | Method | Path | Who |
@@ -1708,6 +1818,8 @@ Responses: `200` Insights; `401` Missing, invalid or expired token; `403` Your r
 | POST | `/api/v1/admin/doctors/{doctor_id}/license-status` | admin |
 | POST | `/api/v1/admin/doctors/{doctor_id}/reject` | admin |
 | POST | `/api/v1/admin/doctors/{doctor_id}/verify` | admin |
+| GET | `/api/v1/admin/licences` | admin |
+| GET | `/api/v1/admin/licences/{doc_id}/file` | admin |
 | GET | `/api/v1/admin/payments` | admin |
 | GET | `/api/v1/admin/pharmacies` | admin |
 | GET | `/api/v1/admin/pharmacies/{pharmacy_id}` | admin |
@@ -1793,7 +1905,7 @@ Responses: `200` Rejected; `401` Missing, invalid or expired token; `403` Your r
 
 ### POST `/api/v1/admin/doctors/{doctor_id}/verify`
 
-Verify a doctor. Optional body: {verified_name} = the name exactly as on the council register.
+exactly as it appears on the register (required, spec 5.1). It is shown with the verified badge.<br/>
 
 **Authentication:** Bearer access token; allowed roles: admin.
 
@@ -1805,7 +1917,23 @@ Request body:
 }
 ```
 
-Responses: `200` Verified; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` The resource does not exist, or it is not yours; `409` No licence credential; `422` Validation failed; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+Responses: `200` Verified; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` The resource does not exist, or it is not yours; `409` No licence credential; `422` verified_name missing; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### GET `/api/v1/admin/licences`
+
+and review status. Filters: role (doctor|pharmacy), user_id, page, per_page.<br/>
+
+**Authentication:** Bearer access token; allowed roles: admin.
+
+Responses: `200` Paginated documents; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `422` Invalid filter; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
+
+### GET `/api/v1/admin/licences/{doc_id}/file`
+
+Admin: open a licence document (decrypted on the fly; every view is written to the audit log).
+
+**Authentication:** Bearer access token; allowed roles: admin.
+
+Responses: `200` The file; `401` Missing, invalid or expired token; `403` Your role is not allowed to use this endpoint; `404` Not found; `429` Too many requests, slow down; `500` Unexpected server error (see request_id when contacting support)
 
 ### GET `/api/v1/admin/payments`
 
