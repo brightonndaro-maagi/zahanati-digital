@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Ongea na daktari</title>
+<link rel="stylesheet" href="_common.css"></head>
+<body>
+<header><a href="home.html">‹ Nyumbani</a><b>Ongea na daktari</b></header>
+<main>
+  <div class="warning"><b>Muhimu:</b> chat hii si huduma ya dharura. Kwa dharura, piga <b>112</b> mara moja. Daktari analenga kujibu ndani ya saa 24.</div>
+
+  <div class="card" id="mineCard"><h2>Mazungumzo yangu</h2><div id="mine"></div></div>
+
+  <div class="card"><h2>Madaktari waliothibitishwa</h2><div id="doctors"></div></div>
+
+  <div class="card hidden" id="startCard">
+    <h2 id="startTitle"></h2>
+    <label for="first">Andika ujumbe wako</label>
+    <textarea id="first" rows="3" placeholder="Eleza tatizo lako kwa kifupi"></textarea>
+    <button class="btn" id="startBtn" style="margin-top:10px">Tuma kwa daktari</button>
+    <p class="msg" id="startMsg"></p>
+  </div>
+
+  <div class="card hidden" id="threadCard">
+    <h2 id="threadTitle"></h2>
+    <div id="thread"></div>
+    <label for="reply">Ujumbe</label>
+    <textarea id="reply" rows="2"></textarea>
+    <button class="btn" id="sendBtn" style="margin-top:10px">Tuma</button>
+    <p class="msg" id="tMsg"></p>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="api.js"></script>
+<script>
+if (!ZD.token("customer")) location.href = "login.html";
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+let openCid = null, selDoctor = null, poll = null;
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>t.style.display="none",2600); }
+
+async function loadDoctors(){
+  try {
+    const list = await ZD.call("/api/doctors/public");
+    $("#doctors").innerHTML = list.length ? list.map(d => `
+      <div class="item row" style="justify-content:space-between">
+        <div><b>${esc(d.name)}</b> <span class="tag">${esc(d.council === "zanzibar" ? "Zanzibar" : "Tanganyika")}</span><br>
+        <span class="muted">${esc(d.experience || "")}${d.experience && d.current_facility ? " · " : ""}${esc(d.current_facility || "")}</span></div>
+        <button class="btn sm" data-doc="${d.id}" data-name="${esc(d.name)}">Ongea naye</button></div>`).join("")
+      : `<p class="muted">Hakuna daktari aliyethibitishwa bado.</p>`;
+  } catch (e) { toast(e.message); }
+}
+$("#doctors").addEventListener("click", e => {
+  const b = e.target.closest("[data-doc]"); if (!b) return;
+  selDoctor = Number(b.dataset.doc);
+  $("#startTitle").textContent = "Mazungumzo na " + b.dataset.name;
+  $("#startCard").classList.remove("hidden"); $("#threadCard").classList.add("hidden");
+  $("#startCard").scrollIntoView({ behavior: "smooth" });
+});
+
+$("#startBtn").addEventListener("click", async () => {
+  const text = $("#first").value.trim(); $("#startMsg").textContent = "";
+  if (text.length < 2) { $("#startMsg").textContent = "Andika ujumbe."; return; }
+  try {
+    const r = await ZD.call("/api/consultations", { method: "POST", role: "customer", body: { doctor_id: selDoctor, message: text } });
+    $("#first").value = ""; toast("Ujumbe umetumwa.");
+    await loadMine(); openThread(r.consultation_id, "Mazungumzo mapya");
+  } catch (err) { $("#startMsg").textContent = err.message; }
+});
+
+async function loadMine(){
+  try {
+    const list = await ZD.call("/api/consultations/mine", { role: "customer" });
+    $("#mine").innerHTML = list.length ? list.map(c => `
+      <div class="item row" style="justify-content:space-between;cursor:pointer" data-open="${c.id}" data-doctor="${esc(c.doctor)}">
+        <div><b>${esc(c.doctor)}</b><br><span class="muted">${esc(c.last_msg)}</span></div><span class="tag">Fungua</span></div>`).join("")
+      : `<p class="muted">Bado hujaanzisha mazungumzo.</p>`;
+  } catch (e) { toast(e.message); }
+}
+$("#mine").addEventListener("click", e => {
+  const b = e.target.closest("[data-open]"); if (!b) return;
+  openThread(Number(b.dataset.open), b.dataset.doctor);
+});
+
+async function openThread(cid, title){
+  openCid = cid;
+  $("#threadTitle").textContent = title;
+  $("#threadCard").classList.remove("hidden"); $("#startCard").classList.add("hidden");
+  await renderThread();
+  $("#threadCard").scrollIntoView({ behavior: "smooth" });
+  if (poll) clearInterval(poll);
+  poll = setInterval(renderThread, 6000);
+}
+
+async function renderThread(){
+  if (!openCid) return;
+  try {
+    const msgs = await ZD.call(`/api/consultations/${openCid}/messages`, { role: "customer" });
+    $("#thread").innerHTML = msgs.map(m =>
+      `<div class="bubble ${m.sender}"><small>${m.sender === "customer" ? "Wewe" : "Daktari"} · ${esc(m.created)}</small>${esc(m.text)}</div>`).join("");
+    $("#thread").scrollTop = 1e9;
+  } catch (e) { $("#tMsg").textContent = e.message; }
+}
+
+$("#sendBtn").addEventListener("click", async () => {
+  const text = $("#reply").value.trim(); if (!text) return;
+  try {
+    await ZD.call(`/api/consultations/${openCid}/messages`, { method: "POST", role: "customer", body: { message: text } });
+    $("#reply").value = ""; $("#tMsg").textContent = ""; renderThread(); loadMine();
+  } catch (err) { $("#tMsg").textContent = err.message; }
+});
+
+loadDoctors(); loadMine();
+</script>
+</body></html>

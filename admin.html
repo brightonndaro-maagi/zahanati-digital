@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Admin</title>
+<style>
+:root{--g:#087f73;--gd:#075e58;--soft:#eff8f7;--t:#173b43;--m:#71858d;--l:#dce8e9;--e:#C62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--soft);color:var(--t);line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--g);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--l);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:16px;margin-bottom:10px}
+input,select,textarea{padding:9px 11px;border:1px solid var(--l);border-radius:10px;background:#fff;width:100%}
+textarea{min-height:70px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}
+.btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g);color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.btn:hover{background:var(--gd)}.btn.line{background:#fff;color:var(--g);border:1.5px solid var(--g)}.btn.bad{background:#fff;color:var(--e);border:1px solid var(--e)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--m);text-transform:uppercase}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{padding:8px 13px;border:1px solid var(--l);background:#fff;border-radius:999px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.hidden{display:none !important}
+.msg{font-size:13px;color:var(--e);min-height:18px;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header>
+  <b>Zahanati Digital · Admin</b>
+  <div class="acts"><input id="key" type="password" placeholder="Ufunguo wa admin" style="width:220px"><button class="btn line" id="unlock" style="background:#fff">Ingia</button></div>
+</header>
+<main>
+  <nav class="tabs">
+    <button class="on" data-tab="pharm">Famasia</button>
+    <button data-tab="docs">Madaktari</button>
+    <button data-tab="lic">Leseni</button>
+    <button data-tab="content">Maudhui</button>
+    <button data-tab="audit">Kumbukumbu</button>
+  </nav>
+  <p class="msg" id="gMsg"></p>
+
+  <section id="pharm" class="card"><h2>Famasia zinazosubiri</h2>
+    <table><thead><tr><th>Jina</th><th>Leseni</th><th>Simu</th><th>Vitendo</th></tr></thead><tbody id="pharmRows"></tbody></table></section>
+
+  <section id="docs" class="card hidden"><h2>Madaktari wanaosubiri</h2>
+    <table><thead><tr><th>Jina</th><th>Baraza</th><th>Namba</th><th>Jina kama MCT/Zanzibar</th><th>Vitendo</th></tr></thead><tbody id="docRows"></tbody></table>
+    <h2 style="margin-top:18px">Madaktari waliothibitishwa</h2>
+    <table><thead><tr><th>Jina</th><th>Namba</th><th>Leseni</th><th>Vitendo</th></tr></thead><tbody id="verRows"></tbody></table></section>
+
+  <section id="lic" class="card hidden"><h2>Leseni zilizopakiwa</h2>
+    <div class="acts"><label style="margin:0">Aina</label><select id="ltype" style="width:auto"><option value="doctor">Madaktari</option><option value="pharmacy">Famasia</option></select>
+      <button class="btn line" id="loadLic">Onyesha</button></div>
+    <table style="margin-top:12px"><thead><tr><th>#</th><th>Mmiliki (ID)</th><th>Tarehe</th><th>Vitendo</th></tr></thead><tbody id="licRows"></tbody></table></section>
+
+  <section id="content" class="card hidden"><h2>Maudhui: rasimu na uchapishaji</h2>
+    <div class="grid2">
+      <div><label>Aina</label><select id="kind"><option value="first_aid">Huduma ya kwanza</option><option value="education">Elimu ya uzazi</option></select>
+        <label>Slug (mfano kuumwa-na-nyoka)</label><input id="slug">
+        <label>Kichwa (Kiswahili)</label><input id="tSw"><label>Kichwa (English)</label><input id="tEn">
+        <label>Maneno ya kutafuta (koma)</label><input id="kw"><label>Hatua (namba, kwa elimu)</label><input id="stage" type="number" value="0">
+      </div>
+      <div><label>Maudhui ya Kiswahili (JSON: emergency, steps, dont)</label><textarea id="bSw">{"emergency":"","steps":[],"dont":[]}</textarea>
+        <label>Maudhui ya English (JSON: emergency, steps, dont)</label><textarea id="bEn">{"emergency":"","steps":[],"dont":[]}</textarea></div>
+    </div>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="saveDraft">Hifadhi kama rasimu</button></div>
+    <h2 style="margin-top:18px">Rasimu zinazosubiri ukaguzi</h2>
+    <table><thead><tr><th>Slug</th><th>Kichwa</th><th>Vitendo</th></tr></thead><tbody id="draftRows"></tbody></table></section>
+
+  <section id="audit" class="card hidden"><h2>Kumbukumbu za ukaguzi (200 za mwisho)</h2>
+    <table><thead><tr><th>Lini</th><th>Nani</th><th>Kitendo</th><th>Lengo</th></tr></thead><tbody id="auditRows"></tbody></table></section>
+</main>
+<script src="api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+let KEY = sessionStorage.getItem("zd_admin_key") || "";
+const A = path => ({ adminKey: KEY });
+const gm = (t, ok) => { $("#gMsg").style.color = ok ? "var(--g)" : "var(--e)"; $("#gMsg").textContent = t; };
+
+$("#unlock").addEventListener("click", () => {
+  KEY = $("#key").value.trim(); sessionStorage.setItem("zd_admin_key", KEY); loadAll();
+});
+$("#key").value = KEY;
+
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+  ["pharm","docs","lic","content","audit"].forEach(id => $("#"+id).classList.toggle("hidden", id !== b.dataset.tab));
+}));
+
+async function api(path, opts = {}) { return ZD.call(path, { adminKey: KEY, ...opts }); }
+
+function loadAll(){ loadPharm(); loadDocs(); loadVerified(); loadDrafts(); loadAudit(); }
+
+async function loadPharm(){
+  try {
+    const list = await api("/api/admin/pharmacies?status=pending");
+    $("#pharmRows").innerHTML = list.length ? list.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.licence)}</td><td>${esc(p.phone)}</td>
+      <td class="acts"><button class="btn" data-pa="${p.id}|approve">Idhinisha</button><button class="btn bad" data-pa="${p.id}|reject">Kataa</button></td></tr>`).join("")
+      : `<tr><td colspan="4">Hakuna famasia inayosubiri.</td></tr>`;
+    gm("", true);
+  } catch (e) { gm(e.message, false); }
+}
+$("#pharmRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-pa]"); if (!b) return;
+  const [id, act] = b.dataset.pa.split("|");
+  try { await api(`/api/admin/pharmacies/${id}/${act}`, { method: "POST" }); loadPharm(); }
+  catch (err) { gm(err.message, false); }
+});
+
+async function loadDocs(){
+  try {
+    const list = await api("/api/admin/doctors?status=pending");
+    $("#docRows").innerHTML = list.length ? list.map(d => `<tr><td>${esc(d.name)}</td><td>${esc(d.council)}</td><td>${esc(d.reg_no)}</td>
+      <td><input id="mct${d.id}" placeholder="Jina kama kwenye rekodi"></td>
+      <td class="acts"><button class="btn" data-dv="${d.id}|verify">Thibitisha</button><button class="btn bad" data-dv="${d.id}|reject">Kataa</button></td></tr>`).join("")
+      : `<tr><td colspan="5">Hakuna daktari anayesubiri.</td></tr>`;
+  } catch (e) { gm(e.message, false); }
+}
+$("#docRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-dv]"); if (!b) return;
+  const [id, decision] = b.dataset.dv.split("|");
+  const mct_name = ($("#mct" + id) || {}).value || "";
+  try { await api(`/api/admin/doctors/${id}/verify`, { method: "POST", body: { decision, mct_name } }); loadDocs(); loadVerified(); }
+  catch (err) { gm(err.message, false); }
+});
+
+async function loadVerified(){
+  try {
+    const list = await api("/api/admin/doctors?status=verified");
+    $("#verRows").innerHTML = list.length ? list.map(d => `<tr><td>${esc(d.name)}</td><td>${esc(d.reg_no)}</td>
+      <td><span>${esc(d.licence_status)}</span></td>
+      <td><button class="btn line" data-lic="${d.id}|${d.licence_status === "active" ? "expired" : "active"}">${d.licence_status === "active" ? "Weka: imeisha" : "Weka: hai"}</button></td></tr>`).join("")
+      : `<tr><td colspan="4">Hakuna daktari aliyethibitishwa.</td></tr>`;
+  } catch (e) { gm(e.message, false); }
+}
+$("#verRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-lic]"); if (!b) return;
+  const [id, status] = b.dataset.lic.split("|");
+  try { await api(`/api/admin/doctors/${id}/licence`, { method: "PATCH", body: { status } }); loadVerified(); }
+  catch (err) { gm(err.message, false); }
+});
+
+$("#loadLic").addEventListener("click", async () => {
+  try {
+    const list = await api("/api/admin/licence-docs?owner_type=" + $("#ltype").value);
+    $("#licRows").innerHTML = list.length ? list.map(d => `<tr><td>${d.id}</td><td>${d.owner_id}</td><td>${esc(d.created)}</td>
+      <td><button class="btn line" data-file="${d.id}">Ona faili</button></td></tr>`).join("")
+      : `<tr><td colspan="4">Hakuna leseni.</td></tr>`;
+  } catch (e) { gm(e.message, false); }
+});
+$("#licRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-file]"); if (!b) return;
+  try { const blob = await ZD.blob(`/api/admin/licence-docs/${b.dataset.file}/file`, { adminKey: KEY }); window.open(URL.createObjectURL(blob), "_blank"); }
+  catch (err) { gm(err.message, false); }
+});
+
+$("#saveDraft").addEventListener("click", async () => {
+  let bSw, bEn;
+  try { bSw = JSON.parse($("#bSw").value); bEn = JSON.parse($("#bEn").value); }
+  catch { return gm("JSON ya maudhui si sahihi.", false); }
+  try {
+    await api("/api/admin/content/" + $("#kind").value, { method: "POST", body: {
+      slug: $("#slug").value, title_sw: $("#tSw").value, title_en: $("#tEn").value,
+      keywords: $("#kw").value, stage: Number($("#stage").value), body_sw: bSw, body_en: bEn } });
+    gm("Rasimu imehifadhiwa. Haitaonekana hadi ichapishwe baada ya ukaguzi.", true);
+    loadDrafts();
+  } catch (err) { gm(err.message, false); }
+});
+
+async function loadDrafts(){
+  try {
+    const kind = $("#kind").value;
+    const list = await api("/api/admin/content/" + kind + "?status=draft");
+    $("#draftRows").innerHTML = list.length ? list.map(c => `<tr><td>${esc(c.slug)}</td><td>${esc(c.title_sw)}</td>
+      <td><div class="acts"><input id="rv${esc(c.slug)}" placeholder="Jina la mkaguzi" style="width:170px">
+      <button class="btn" data-pub="${esc(c.slug)}|${kind}">Chapisha</button></div></td></tr>`).join("")
+      : `<tr><td colspan="3">Hakuna rasimu.</td></tr>`;
+  } catch (e) { /* admin hajaingia bado */ }
+}
+$("#kind").addEventListener("change", loadDrafts);
+$("#draftRows").addEventListener("click", async e => {
+  const b = e.target.closest("[data-pub]"); if (!b) return;
+  const [slug, kind] = b.dataset.pub.split("|");
+  const reviewer = ($("#rv" + slug) || {}).value || "";
+  try { await api(`/api/admin/content/${kind}/${slug}/publish`, { method: "POST", body: { reviewer } }); gm("Imechapishwa.", true); loadDrafts(); }
+  catch (err) { gm(err.message, false); }
+});
+
+async function loadAudit(){
+  try {
+    const list = await api("/api/admin/audit");
+    $("#auditRows").innerHTML = list.map(a => `<tr><td><small>${esc(a.created)}</small></td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.target)}</td></tr>`).join("");
+  } catch (e) { /* kimya */ }
+}
+
+if (KEY) loadAll();
+</script>
+</body></html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Famasia</title>
+<style>
+:root{--g:#087f73;--gd:#075e58;--soft:#eff8f7;--t:#173b43;--m:#71858d;--l:#dce8e9;--e:#C62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--soft);color:var(--t);line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--g);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:17px}
+main{max-width:1000px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--l);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:16px;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--l);border-radius:10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--soft);border-color:var(--g)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.btn{padding:10px 16px;border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--gd)}.btn.line{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+.btn.bad{background:#fff;color:var(--e);border:1px solid var(--e)}
+.btn:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{padding:9px 14px;border:1px solid var(--l);background:#fff;border-radius:999px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--m);text-transform:uppercase}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft);color:var(--g)}
+.tag.warn{background:#fdecea;color:var(--e)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts .btn{padding:6px 10px;font-size:13px}
+.msg{font-size:13px;color:var(--e);margin-top:8px;min-height:18px}
+.ok{color:var(--g)}
+.hidden{display:none !important}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gd);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;display:none}
+</style></head>
+<body>
+<header><b>Zahanati Digital · Famasia</b><button class="btn line hidden" id="out" style="background:transparent;color:#fff;border-color:#fff">Toka</button></header>
+
+<main>
+  <!-- AUTH -->
+  <section id="auth" class="card" style="max-width:460px;margin:20px auto">
+    <div class="tabs"><button class="on" data-mode="login">Ingia</button><button data-mode="register">Jisajili famasia</button></div>
+    <form id="loginForm" novalidate>
+      <label for="lPhone">Namba ya simu</label><input id="lPhone" placeholder="07XXXXXXXX" required>
+      <label for="lPass">Nenosiri</label><input id="lPass" type="password" required>
+      <p class="msg" id="lMsg"></p>
+      <button class="btn" style="margin-top:12px;width:100%">Ingia</button>
+    </form>
+    <form id="regForm" class="hidden" novalidate>
+      <label for="rName">Jina la famasia</label><input id="rName" required>
+      <label for="rLic">Namba ya leseni ya famasia</label><input id="rLic" required>
+      <label for="rPhone">Namba ya simu</label><input id="rPhone" placeholder="07XXXXXXXX" required>
+      <label for="rPass">Nenosiri (herufi 8 au zaidi)</label><input id="rPass" type="password" required>
+      <button type="button" class="btn line" id="gps" style="margin-top:10px;width:100%">Tumia mahali nilipo (GPS)</button>
+      <p class="msg" id="rMsg"></p>
+      <button class="btn" style="margin-top:12px;width:100%">Tuma usajili</button>
+    </form>
+  </section>
+
+  <!-- APP -->
+  <section id="app" class="hidden">
+    <nav class="tabs">
+      <button class="on" data-tab="stock">Dawa na stock</button>
+      <button data-tab="orders">Oda</button>
+      <button data-tab="notes">Arifa <span id="badge"></span></button>
+    </nav>
+
+    <section id="stock">
+      <div class="card">
+        <h2>Ongeza dawa</h2>
+        <div class="row">
+          <div><label for="mName">Jina la dawa</label><input id="mName"></div>
+          <div><label for="mPrice">Bei (TZS)</label><input id="mPrice" type="number" min="0"></div>
+          <div><label for="mAv">Hali</label><select id="mAv"><option value="1">Inapatikana</option><option value="0">Imeisha</option></select></div>
+          <div><label for="mRx">Inahitaji agizo la daktari?</label><select id="mRx"><option value="0">Hapana</option><option value="1">Ndiyo</option></select></div>
+        </div>
+        <div style="margin-top:12px"><button class="btn" id="addMed">Hifadhi dawa</button></div>
+        <p class="msg" id="mMsg"></p>
+      </div>
+      <div class="card"><h2>Dawa zako</h2>
+        <table><thead><tr><th>Dawa</th><th>Bei</th><th>Hali</th><th>Agizo</th></tr></thead><tbody id="medRows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="orders" class="hidden">
+      <div class="card"><h2>Oda</h2>
+        <table><thead><tr><th>#</th><th>Dawa</th><th>Mteja</th><th>Malipo</th><th>Agizo</th><th>Hali</th><th>Vitendo</th></tr></thead><tbody id="ordRows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="notes" class="hidden">
+      <div class="card"><h2>Arifa</h2>
+        <div class="acts" style="margin-bottom:10px"><button class="btn line" id="markRead">Weka zote kama zimesomwa</button></div>
+        <table><tbody id="noteRows"></tbody></table>
+      </div>
+    </section>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="api.js"></script>
+<script>
+const R = "pharmacy";
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+const money = n => "TZS " + Number(n).toLocaleString("en-US");
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>t.style.display="none",2600); }
+function fail(e, el){ if(el) el.textContent = e.message; else toast(e.message); }
+
+/* ---------- auth ---------- */
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-mode]").forEach(x => x.classList.toggle("on", x === b));
+  $("#loginForm").classList.toggle("hidden", b.dataset.mode !== "login");
+  $("#regForm").classList.toggle("hidden", b.dataset.mode !== "register");
+}));
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#lMsg").textContent = "";
+  try {
+    const r = await ZD.call("/api/pharmacies/login", { method: "POST",
+      body: { phone: $("#lPhone").value, password: $("#lPass").value } });
+    ZD.setToken(R, r.token); start();
+  } catch (err) { fail(err, $("#lMsg")); }
+});
+
+let gps = null;
+$("#gps").addEventListener("click", () => navigator.geolocation.getCurrentPosition(p => {
+  gps = { lat: p.coords.latitude, lng: p.coords.longitude };
+  $("#gps").textContent = "Mahali pamepatikana ✓";
+}, () => { $("#rMsg").textContent = "GPS haikupatikana."; }));
+
+$("#regForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#rMsg").textContent = "";
+  try {
+    const r = await ZD.call("/api/pharmacies/register", { method: "POST", body: {
+      name: $("#rName").value, licence: $("#rLic").value, phone: $("#rPhone").value,
+      password: $("#rPass").value, lat: gps && gps.lat, lng: gps && gps.lng } });
+    $("#rMsg").className = "msg ok"; $("#rMsg").textContent = r.message;
+  } catch (err) { fail(err, $("#rMsg")); }
+});
+
+$("#out").addEventListener("click", () => { ZD.clear(R); location.reload(); });
+
+/* ---------- app ---------- */
+function start(){
+  $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#out").classList.remove("hidden");
+  loadStock(); loadOrders(); loadNotes();
+  setInterval(loadNotes, 20000);
+}
+
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+  ["stock","orders","notes"].forEach(id => $("#"+id).classList.toggle("hidden", id !== b.dataset.tab));
+}));
+
+async function loadStock(){
+  try {
+    const list = await ZD.call("/api/pharmacy/medicines", { role: R });
+    $("#medRows").innerHTML = list.length ? list.map(m => `
+      <tr>
+        <td>${esc(m.name)}</td>
+        <td><input type="number" min="0" value="${m.price}" style="width:120px" data-price="${m.id}"></td>
+        <td><button class="btn ${m.available ? "line" : "bad"}" data-av="${m.id}" data-val="${m.available ? 0 : 1}">${m.available ? "Inapatikana" : "Imeisha"}</button></td>
+        <td><button class="btn line" data-rx="${m.id}" data-val="${m.requires_rx ? 0 : 1}">${m.requires_rx ? "Inahitaji agizo" : "Bila agizo"}</button></td>
+      </tr>`).join("") : `<tr><td colspan="4">Bado hakuna dawa.</td></tr>`;
+  } catch (e) { fail(e); }
+}
+
+$("#medRows").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const body = b.dataset.av ? { id: b.dataset.av, available: !!+b.dataset.val }
+             : b.dataset.rx ? { id: b.dataset.rx, requires_rx: !!+b.dataset.val } : null;
+  if (!body) return;
+  try { await ZD.call("/api/pharmacy/medicines/" + body.id, { method: "PATCH", role: R,
+          body: b.dataset.av ? { available: body.available } : { requires_rx: body.requires_rx } });
+        loadStock(); } catch (err) { toast(err.message); }
+});
+$("#medRows").addEventListener("change", async e => {
+  const inp = e.target.closest("[data-price]"); if (!inp) return;
+  try { await ZD.call("/api/pharmacy/medicines/" + inp.dataset.price, { method: "PATCH", role: R,
+          body: { price: Number(inp.value) } }); toast("Bei imehifadhiwa."); }
+  catch (err) { toast(err.message); loadStock(); }
+});
+
+$("#addMed").addEventListener("click", async () => {
+  $("#mMsg").textContent = "";
+  try {
+    await ZD.call("/api/pharmacy/medicines", { method: "POST", role: R, body: {
+      name: $("#mName").value, price: Number($("#mPrice").value),
+      available: $("#mAv").value === "1", requires_rx: $("#mRx").value === "1" } });
+    $("#mName").value = ""; $("#mPrice").value = ""; toast("Dawa imeongezwa."); loadStock();
+  } catch (err) { fail(err, $("#mMsg")); }
+});
+
+async function loadOrders(){
+  try {
+    const list = await ZD.call("/api/pharmacy/orders", { role: R });
+    $("#ordRows").innerHTML = list.length ? list.map(o => {
+      const acts = [];
+      if (o.rx_status === "uploaded") acts.push(`<button class="btn line" data-view="${o.id}">Ona agizo</button>`,
+        `<button class="btn" data-rx-ok="${o.id}">Idhinisha</button>`, `<button class="btn bad" data-rx-no="${o.id}">Kataa</button>`);
+      if (o.payment_status === "paid" && ["new","ready"].includes(o.status)) acts.push(`<button class="btn" data-st="${o.id}|ready">Tayari</button>`);
+      if (o.payment_status === "paid" && o.status === "ready") acts.push(`<button class="btn line" data-st="${o.id}|collected">Imechukuliwa</button>`);
+      if (["new"].includes(o.status)) acts.push(`<button class="btn bad" data-st="${o.id}|cancelled">Ghairi</button>`);
+      if (o.payment_status === "paid") acts.push(`<button class="btn bad" data-refund="${o.id}">Rejesha</button>`);
+      return `<tr>
+        <td>${o.id}</td>
+        <td>${esc(o.medicine_name)} x${o.qty}<br><small>${money(o.price * o.qty)}</small></td>
+        <td>${esc(o.customer_name)}<br><small>${esc(o.customer_phone)}</small></td>
+        <td><span class="tag ${o.payment_status === "paid" ? "" : "warn"}">${esc(o.payment_status)}</span></td>
+        <td><span class="tag ${o.rx_status === "not_required" ? "" : "warn"}">${esc(o.rx_status)}</span></td>
+        <td>${esc(o.status)}</td>
+        <td><div class="acts">${acts.join("")}</div></td></tr>`;
+    }).join("") : `<tr><td colspan="7">Hakuna oda bado.</td></tr>`;
+  } catch (e) { fail(e); }
+}
+
+$("#ordRows").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.view) {
+      const blob = await ZD.blob("/api/pharmacy/orders/" + b.dataset.view + "/prescription", { role: R });
+      window.open(URL.createObjectURL(blob), "_blank");
+    } else if (b.dataset.rxOk || b.dataset.rxNo) {
+      const id = b.dataset.rxOk || b.dataset.rxNo;
+      await ZD.call(`/api/pharmacy/orders/${id}/prescription`, { method: "PATCH", role: R,
+        body: { decision: b.dataset.rxOk ? "approve" : "reject" } });
+    } else if (b.dataset.st) {
+      const [id, st] = b.dataset.st.split("|");
+      await ZD.call(`/api/pharmacy/orders/${id}`, { method: "PATCH", role: R, body: { status: st } });
+    } else if (b.dataset.refund) {
+      const reason = prompt("Sababu ya kurejesha fedha:");
+      if (!reason) return;
+      const r = await ZD.call(`/api/pharmacy/orders/${b.dataset.refund}/refund`, { method: "POST", role: R, body: { reason } });
+      toast("Imerejeshwa: " + money(r.refunded));
+    }
+    loadOrders();
+  } catch (err) { toast(err.message); }
+});
+
+async function loadNotes(){
+  try {
+    const list = await ZD.call("/api/pharmacy/notifications", { role: R });
+    const unread = list.filter(n => !n.is_read).length;
+    $("#badge").textContent = unread ? `(${unread})` : "";
+    $("#noteRows").innerHTML = list.length ? list.map(n =>
+      `<tr><td style="${n.is_read ? "color:var(--m)" : "font-weight:600"}">${esc(n.message)}</td>
+       <td><small>${esc(n.created)}</small></td></tr>`).join("")
+      : `<tr><td>Hakuna arifa.</td></tr>`;
+  } catch (e) { /* kimya kimya */ }
+}
+$("#markRead").addEventListener("click", async () => {
+  try { await ZD.call("/api/pharmacy/notifications/read", { method: "POST", role: R }); loadNotes(); }
+  catch (err) { toast(err.message); }
+});
+
+if (ZD.token(R)) start();
+</script>
+</body></html>

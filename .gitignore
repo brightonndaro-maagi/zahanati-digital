@@ -1,8 +1,5 @@
+zahanati.db
+uploads/
 .env
 __pycache__/
-*.pyc
 .pytest_cache/
-venv/
-instance/
-demo_prescription.pdf
-*.zip

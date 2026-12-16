@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahanati Digital | Verify</title>
+<style>
+:root{
+  --green:#087f73; --green-dark:#075e58; --soft:#eff8f7;
+  --white:#FFFFFF; --text:#173b43; --muted:#71858d;
+  --line:#dce8e9; --error:#C62828;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:var(--soft);color:var(--text);line-height:1.5;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:20px 22px 28px;
+}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.hidden{display:none !important}
+.topbar{width:100%;max-width:420px;display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--green);font-weight:600;font-size:14px;text-decoration:none}
+.back:hover{text-decoration:underline}
+.lang-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang-switch button{border:0;background:var(--white);color:var(--muted);padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.lang-switch button[aria-pressed="true"]{background:var(--green);color:var(--white)}
+.wrap{width:100%;max-width:420px;margin:auto 0;padding:16px 0}
+.brand{text-align:center;margin-bottom:22px}
+.brand img{width:68px;height:68px;padding:13px;border-radius:20px;background:var(--green);display:block;margin:0 auto 10px;object-fit:contain}
+.brand h1{font-size:22px;color:var(--green)}
+.brand p{font-size:13px;color:var(--muted)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:28px 22px;box-shadow:0 8px 28px rgba(0,0,0,.06);text-align:center}
+.card h2{font-size:24px}
+.sub{color:var(--muted);font-size:14px;margin:6px 0 24px}
+.sub strong{color:var(--text);white-space:nowrap}
+.otp{display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+.otp input{
+  width:46px;height:56px;text-align:center;font-size:24px;font-weight:700;color:var(--text);
+  border:1.5px solid var(--line);border-radius:12px;background:var(--white);padding:0;
+}
+.otp input:focus{border-color:var(--green);outline:3px solid var(--soft)}
+.otp input.filled{border-color:var(--green)}
+.otp.invalid input{border-color:var(--error)}
+.err{visibility:hidden;color:var(--error);font-size:13px;min-height:20px;margin-bottom:10px}
+.err.show{visibility:visible}
+.primary{width:100%;padding:15px;border:0;border-radius:10px;background:var(--green);color:var(--white);font-size:16px;font-weight:700;cursor:pointer;transition:background .15s}
+.primary:hover{background:var(--green-dark)}
+.resend{margin-top:20px;font-size:14px;color:var(--muted)}
+.linkbtn{border:0;background:none;color:var(--green);font-weight:600;font-size:14px;cursor:pointer;padding:4px}
+.linkbtn:hover{text-decoration:underline}
+.linkbtn:disabled{color:var(--muted);cursor:default;text-decoration:none}
+.change{margin-top:6px}
+.foot{text-align:center;margin-top:22px;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:var(--green);color:var(--white);padding:12px 18px;border-radius:10px;font-size:13px}
+@media (max-width:360px){.otp{gap:6px}.otp input{width:40px;height:52px}}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" id="backLink" href="register.html" data-i18n="back"></a>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-pick="sw" aria-pressed="true">SW</button>
+    <button type="button" data-pick="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="brand">
+    <img src="logo-white.png" alt="">
+    <h1>Zahanati Digital</h1>
+    <p data-i18n="tagline"></p>
+  </header>
+
+  <main class="card">
+    <h2 data-i18n="title"></h2>
+    <p class="sub"><span data-i18n="sent"></span> <strong id="phoneShown"></strong></p>
+
+    <form id="otpForm" novalidate>
+      <div class="otp" id="otp" role="group" aria-labelledby="codeLabel">
+        <span id="codeLabel" class="hidden" data-i18n="codeLabel"></span>
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="1">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="2">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="3">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="4">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="5">
+        <input type="text" inputmode="numeric" maxlength="1" aria-label="6">
+      </div>
+      <p class="err" id="err" role="alert" data-i18n="err"></p>
+      <button type="submit" class="primary" data-i18n="verify"></button>
+    </form>
+
+    <p class="resend">
+      <span id="noCode" data-i18n="noCode"></span>
+      <button type="button" class="linkbtn" id="resendBtn"></button>
+    </p>
+    <p class="change"><a class="linkbtn" href="register.html" data-i18n="change" style="text-decoration:none"></a></p>
+  </main>
+
+  <p class="foot" data-i18n="footer"></p>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="api.js"></script>
+<script>
+const T = {
+  sw:{
+    back:"Rudi", tagline:"Huduma ya afya karibu nawe",
+    title:"Thibitisha namba yako",
+    sent:"Tumetuma nambari ya tarakimu 6 kwenda", sentNoPhone:"Tumetuma nambari ya tarakimu 6 kwenye simu yako.",
+    codeLabel:"Nambari ya uthibitisho",
+    err:"Andika tarakimu zote 6.",
+    verify:"Thibitisha",
+    noCode:"Hukupata nambari?",
+    resend:"Tuma tena", wait:"Tuma tena baada ya",
+    sentAgain:"Nambari mpya imetumwa.",
+    change:"Badilisha namba ya simu",
+    footer:"Zahanati Digital: Afya karibu zaidi",
+    demo:"Nambari imekubaliwa. Uthibitishaji halisi (backend) bado haujaunganishwa."
+  },
+  en:{
+    back:"Back", tagline:"Healthcare Within Your Reach",
+    title:"Verify your number",
+    sent:"We sent a 6-digit code to", sentNoPhone:"We sent a 6-digit code to your phone.",
+    codeLabel:"Verification code",
+    err:"Enter all 6 digits.",
+    verify:"Verify",
+    noCode:"Didn't get the code?",
+    resend:"Resend code", wait:"Resend in",
+    sentAgain:"A new code has been sent.",
+    change:"Change phone number",
+    footer:"Zahanati Digital: Healthcare closer to you",
+    demo:"Code accepted. Real verification (backend) is not connected yet."
+  }
+};
+const $ = s => document.querySelector(s);
+const get = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const set = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+let lang = "sw", left = 0, timer = null;
+
+const boxes = [...document.querySelectorAll("#otp input")];
+const phone = get("zd_phone");
+
+function masked(){
+  if (!phone) return "";
+  if (phone.includes("@")) { const [u, d] = phone.split("@"); return u.slice(0,1) + "***@" + d; }
+  const p = phone.replace(/\s/g, "");
+  return p.length > 6 ? p.slice(0,4) + " *** " + p.slice(-3) : p;
+}
+
+function renderResend(){
+  const b = $("#resendBtn");
+  if (left > 0){ b.disabled = true; b.textContent = T[lang].wait + " " + left + "s"; }
+  else { b.disabled = false; b.textContent = T[lang].resend; }
+}
+
+function render(){
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t[el.dataset.i18n]);
+  if (phone){ $("#phoneShown").textContent = masked(); }
+  else { $("#phoneShown").textContent = ""; document.querySelector(".sub span").textContent = t.sentNoPhone; }
+  document.querySelectorAll(".lang-switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pick === lang));
+  renderResend();
+}
+
+function startTimer(){
+  left = 60; renderResend();
+  clearInterval(timer);
+  timer = setInterval(() => { left--; renderResend(); if (left <= 0) clearInterval(timer); }, 1000);
+}
+
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.remove("hidden");
+  setTimeout(() => t.classList.add("hidden"), 3500);
+}
+
+function code(){ return boxes.map(b => b.value).join(""); }
+function clearError(){ $("#otp").classList.remove("invalid"); $("#err").classList.remove("show"); }
+
+boxes.forEach((box, i) => {
+  box.addEventListener("input", () => {
+    box.value = box.value.replace(/\D/g, "").slice(-1);
+    box.classList.toggle("filled", box.value !== "");
+    clearError();
+    if (box.value && i < boxes.length - 1) boxes[i + 1].focus();
+  });
+  box.addEventListener("keydown", e => {
+    if (e.key === "Backspace" && !box.value && i > 0){ boxes[i - 1].focus(); boxes[i - 1].value = ""; boxes[i - 1].classList.remove("filled"); }
+    if (e.key === "ArrowLeft" && i > 0) boxes[i - 1].focus();
+    if (e.key === "ArrowRight" && i < boxes.length - 1) boxes[i + 1].focus();
+  });
+  box.addEventListener("focus", () => box.select());
+  box.addEventListener("paste", e => {
+    e.preventDefault();
+    const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, boxes.length);
+    if (!digits) return;
+    boxes.forEach((b, k) => { b.value = digits[k] || ""; b.classList.toggle("filled", !!digits[k]); });
+    boxes[Math.min(digits.length, boxes.length - 1)].focus();
+    clearError();
+  });
+});
+
+document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.pick; set("zd_lang", lang); render();
+}));
+
+$("#resendBtn").addEventListener("click", () => {
+  if (left > 0) return;
+  boxes.forEach(b => { b.value = ""; b.classList.remove("filled"); });
+  clearError(); boxes[0].focus();
+  ZD.call("/api/auth/otp/request", { method: "POST", body: { phone: phone } })
+    .then(() => { startTimer(); toast(T[lang].sentAgain); })
+    .catch(err => toast(err.message));
+});
+
+$("#otpForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (code().length < 6){
+    $("#otp").classList.add("invalid");
+    $("#err").classList.add("show");
+    (boxes.find(b => !b.value) || boxes[0]).focus();
+    return;
+  }
+  const btn = document.querySelector("#otpForm button[type=submit]");
+  btn.disabled = true;
+  try {
+    const v = await ZD.call("/api/auth/otp/verify", { method: "POST", body: { phone: phone, code: code() } });
+    ZD.setToken("customer", v.token);
+    const name = get("zd_name");
+    if (name && v.needs_name) await ZD.call("/api/customers/profile", { method: "POST", body: { name }, role: "customer" });
+    window.location.href = "home.html";
+  } catch (err) {
+    $("#err").textContent = err.message;
+    $("#err").classList.add("show");
+    $("#otp").classList.add("invalid");
+    boxes.forEach(b => { b.value = ""; b.classList.remove("filled"); });
+    boxes[0].focus();
+  } finally { btn.disabled = false; }
+});
+
+
+const saved = get("zd_lang");
+if (saved === "sw" || saved === "en") lang = saved;
+render();
+startTimer();
+boxes[0].focus();
+</script>
+</body>
+</html>

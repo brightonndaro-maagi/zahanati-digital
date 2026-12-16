@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahanati Digital | HEDHI</title>
+<style>
+:root{--green:#087f73;--green-dark:#075e58;--soft:#eff8f7;--white:#FFFFFF;--text:#173b43;--muted:#71858d;--line:#dce8e9;--error:#C62828}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--soft);color:var(--text);line-height:1.5;min-height:100vh;display:flex;justify-content:center}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.hidden{display:none !important}
+.app{width:100%;max-width:480px;min-height:100vh;padding-bottom:28px}
+.top{background:var(--green);color:var(--white);padding:14px 18px;display:flex;align-items:center;gap:12px}
+.icon-btn{border:0;background:rgba(255,255,255,.16);color:var(--white);width:38px;height:38px;border-radius:12px;cursor:pointer;display:grid;place-items:center;flex:none}
+.top h1{font-size:18px;flex:1}
+.lang-switch{display:inline-flex;border:1px solid rgba(255,255,255,.5);border-radius:999px;overflow:hidden}
+.lang-switch button{border:0;background:transparent;color:var(--white);padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.lang-switch button[aria-pressed="true"]{background:var(--white);color:var(--green)}
+.body{padding:16px 18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{font-size:15px;margin-bottom:10px}
+.phase{display:flex;gap:14px;align-items:center}
+.ring{flex:none;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--green) calc(var(--p)*1%), var(--line) 0);display:grid;place-items:center}
+.ring span{width:70px;height:70px;border-radius:50%;background:var(--white);display:grid;place-items:center;text-align:center;font-weight:700;font-size:18px;color:var(--green);line-height:1.1}
+.ring small{display:block;font-size:10.5px;font-weight:600;color:var(--muted)}
+.phase b{font-size:17px;display:block}
+.phase p{font-size:13.5px;color:var(--muted)}
+.rows{display:grid;gap:8px}
+.rowi{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:14px}
+.rowi span{color:var(--muted)}
+.rowi b{text-align:right}
+.fert{background:#e3f4f1;color:var(--green-dark)}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--green-dark);color:var(--white);font-size:15px;font-weight:700;cursor:pointer}
+.btn:hover{background:var(--green)}
+.btn.line{background:var(--white);color:var(--green);border:1.5px solid var(--green)}
+.field{margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+input[type=date],input[type=number]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--white);font-size:15px}
+input:focus{border-color:var(--green);outline:3px solid var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--error);font-size:12.5px;margin-top:6px;min-height:18px}
+.hist{list-style:none;padding:0}
+.hist li{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft);font-size:14px}
+.hist li:last-child{border:0}
+.del{border:0;background:none;color:var(--error);font-weight:600;cursor:pointer;font-size:13px;padding:4px 6px}
+.warn{border-left:4px solid var(--error)}
+.warn ul{margin:8px 0 10px 18px;font-size:14px}
+.warn li{margin-bottom:4px}
+.disc{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--green);margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:var(--green-dark);color:var(--white);padding:11px 16px;border-radius:10px;font-size:13px;z-index:9}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="icon-btn" id="back" type="button" aria-label="Back">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="title"></h1>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-pick="sw" aria-pressed="true">SW</button>
+      <button type="button" data-pick="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- SETUP -->
+    <section id="setup" class="hidden">
+      <form class="card" id="setupForm" novalidate>
+        <h2 data-i18n="setupH"></h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:14px" data-i18n="setupSub"></p>
+        <div class="field">
+          <label for="sStart" data-i18n="lastStart"></label>
+          <input type="date" id="sStart" required>
+        </div>
+        <div class="two">
+          <div class="field"><label for="sCycle" data-i18n="cycleLen"></label><input type="number" id="sCycle" min="21" max="40" value="28"></div>
+          <div class="field"><label for="sPeriod" data-i18n="periodLen"></label><input type="number" id="sPeriod" min="2" max="10" value="5"></div>
+        </div>
+        <p class="err" id="sErr"></p>
+        <button class="btn" type="submit" data-i18n="save"></button>
+      </form>
+    </section>
+
+    <!-- MAIN -->
+    <section id="main" class="hidden">
+      <div class="card">
+        <div class="phase">
+          <div class="ring" id="ring"><span><div id="dayNum"></div><small id="dayLbl"></small></span></div>
+          <div><b id="phaseName"></b><p id="phaseMsg"></p></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="predH"></h2>
+        <div class="rows">
+          <div class="rowi"><span data-i18n="nextPeriod"></span><b id="nextP"></b></div>
+          <div class="rowi fert"><span data-i18n="fertile"></span><b id="fertile"></b></div>
+          <div class="rowi"><span data-i18n="ovul"></span><b id="ovul"></b></div>
+          <div class="rowi"><span data-i18n="avgCycle"></span><b id="avg"></b></div>
+        </div>
+        <p class="disc" data-i18n="predNote"></p>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="logH"></h2>
+        <div class="field"><label for="logDate" data-i18n="logDate"></label><input type="date" id="logDate"></div>
+        <button class="btn" id="logBtn" type="button" data-i18n="logBtn"></button>
+        <p class="err" id="logErr"></p>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="histH"></h2>
+        <ul class="hist" id="hist"></ul>
+      </div>
+
+      <div class="card warn">
+        <h2 data-i18n="warnH"></h2>
+        <ul id="warnList"></ul>
+        <button class="btn line" type="button" data-href="chat.html" data-i18n="warnBtn"></button>
+      </div>
+
+      <details class="card">
+        <summary data-i18n="settings"></summary>
+        <div class="two">
+          <div class="field"><label for="cycleLen" data-i18n="cycleLen"></label><input type="number" id="cycleLen" min="21" max="40"></div>
+          <div class="field"><label for="periodLen" data-i18n="periodLen"></label><input type="number" id="periodLen" min="2" max="10"></div>
+        </div>
+        <button class="btn line" id="saveSet" type="button" data-i18n="save"></button>
+      </details>
+
+      <p class="disc" data-i18n="disc"></p>
+    </section>
+  </div>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="api.js"></script>
+<script>
+const T = {
+  sw:{
+    title:"HEDHI", setupH:"Karibu HEDHI", setupSub:"Weka tarehe ya hedhi yako ya mwisho. Hatuhifadhi taarifa hizi popote zaidi ya kifaa chako.",
+    lastStart:"Siku hedhi yako ya mwisho ilipoanza", cycleLen:"Mzunguko wa siku", periodLen:"Hedhi inadumu siku",
+    save:"Hifadhi", setupErr:"Chagua tarehe ya hedhi ya mwisho.", rangeErr:"Mzunguko uwe siku 21 hadi 40, na hedhi siku 2 hadi 10.",
+    phMen:"Hedhi", phFol:"Kabla ya ovulation", phFert:"Siku za rutuba", phLut:"Baada ya ovulation", phLate:"Hedhi imechelewa",
+    msgMen:"Ni wakati wa hedhi. Pumzika na kunywa maji mengi.",
+    msgFol:"Mwili unajiandaa. Rutuba bado iko chini.",
+    msgFert:"Rutuba iko juu. Kama hutaki mimba, tumia njia ya kinga.",
+    msgLut:"Hedhi inakaribia. Unaweza kuona dalili za kawaida kama uchovu au maumivu kidogo.",
+    msgLate:"Hedhi haijaja kwa muda unaotarajiwa. Kama imechelewa zaidi ya wiki, muone daktari.",
+    dayOf:"Siku", ofCycle:"ya mzunguko",
+    predH:"Utabiri", nextPeriod:"Hedhi ijayo", fertile:"Siku za rutuba", ovul:"Ovulation (takriban)", avgCycle:"Wastani wa mzunguko",
+    predNote:"Huu ni utabiri wa jumla, si uhakika. Hauwezi kutumika kama kinga ya mimba.",
+    days:"siku", notEnough:"Bado hatujajua",
+    logH:"Hedhi imeanza", logDate:"Tarehe ya kuanza", logBtn:"Hifadhi tarehe",
+    logErr:"Tarehe hii ni ngumu sana, chagua tarehe mpya au ile iliyopita.", logDup:"Tarehe hii tayari imehifadhiwa.",
+    logOk:"Imehifadhiwa.",
+    histH:"Historia", none:"Bado hakuna tarehe.", del:"Futa",
+    warnH:"Muone daktari kama:",
+    warns:["Damu nyingi sana: kubadilisha pedi au kitambaa kila saa kwa masaa kadhaa mfululizo.",
+           "Hedhi inadumu zaidi ya siku 7.",
+           "Maumivu makali yanayokuzuia kufanya kazi au kulala.",
+           "Mzunguko unabadilika sana kila mwezi, au hedhi haijaja kwa miezi mitatu.",
+           "Damu kati ya hedhi au baada ya tendo la ndoa, au una mimba na unatokwa na damu."],
+    warnBtn:"Tafuta daktari",
+    settings:"Badilisha mipangilio", disc:"Taarifa hizi ni za msaada tu na hazichukui nafasi ya ushauri wa daktari.",
+    saved:"Mipangilio imehifadhiwa.", dayOfCycleLabel:"Siku"
+  },
+  en:{
+    title:"HEDHI", setupH:"Welcome to HEDHI", setupSub:"Enter the start date of your last period. We keep this only on your device.",
+    lastStart:"First day of your last period", cycleLen:"Cycle length (days)", periodLen:"Period lasts (days)",
+    save:"Save", setupErr:"Choose the date of your last period.", rangeErr:"Cycle must be 21 to 40 days, and period 2 to 10 days.",
+    phMen:"Period", phFol:"Before ovulation", phFert:"Fertile days", phLut:"After ovulation", phLate:"Period is late",
+    msgMen:"It is period time. Rest and drink plenty of water.",
+    msgFol:"Your body is preparing. Fertility is still low.",
+    msgFert:"Fertility is high. If you do not want pregnancy, use protection.",
+    msgLut:"Your period is coming. Common signs like tiredness or mild cramps may appear.",
+    msgLate:"Your period has not come when expected. If it is more than a week late, see a doctor.",
+    dayOf:"Day", ofCycle:"of cycle",
+    predH:"Predictions", nextPeriod:"Next period", fertile:"Fertile days", ovul:"Ovulation (estimate)", avgCycle:"Average cycle",
+    predNote:"These are general estimates, not certainties. They are not a method of contraception.",
+    days:"days", notEnough:"Not enough data yet",
+    logH:"Period started", logDate:"Start date", logBtn:"Save date",
+    logErr:"That date is not valid. Choose a past or today's date.", logDup:"That date is already saved.",
+    logOk:"Saved.",
+    histH:"History", none:"No dates saved yet.", del:"Delete",
+    warnH:"See a doctor if:",
+    warns:["Very heavy bleeding: soaking a pad or cloth every hour for several hours in a row.",
+           "Your period lasts more than 7 days.",
+           "Severe pain that stops you working or sleeping.",
+           "Your cycle changes a lot each month, or no period for three months.",
+           "Bleeding between periods or after sex, or you may be pregnant and bleeding."],
+    warnBtn:"Find a doctor",
+    settings:"Change settings", disc:"This information is for support only and does not replace a doctor's advice.",
+    saved:"Settings saved.", dayOfCycleLabel:"Day"
+  }
+};
+
+const $ = s => document.querySelector(s);
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } };
+const put = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+let lang = localStorage.getItem("zd_lang") === "en" ? "en" : "sw";
+const t = k => T[lang][k];
+const DAY = 86400000;
+
+const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const addD = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const today = () => { const n=new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const fmt = d => d.toLocaleDateString(lang==="sw"?"sw-TZ":"en-GB",{day:"numeric",month:"short",year:"numeric"});
+const diff = (a,b) => Math.round((b-a)/DAY);
+
+let HCACHE = null;
+function data(){ return HCACHE; }
+function save(d){
+  HCACHE = d;
+  if (!d.starts.length) {
+    HCACHE = null;
+    ZD.call("/api/hedhi", { method: "DELETE", role: "customer" }).catch(e => alert(e.message));
+    return;
+  }
+  ZD.call("/api/hedhi", { method: "PUT", role: "customer", body: d }).catch(e => alert(e.message));
+}
+
+function avgCycle(d){
+  const s = [...d.starts].map(parse).sort((a,b)=>a-b);
+  if (s.length < 2) return d.cycle;
+  const gaps = []; for (let i=1;i<s.length;i++){ const g = diff(s[i-1],s[i]); if (g>=21 && g<=40) gaps.push(g); }
+  if (!gaps.length) return d.cycle;
+  return Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length);
+}
+
+function toast(msg){ const x=$("#toast"); x.textContent=msg; x.classList.remove("hidden"); clearTimeout(window._tt); window._tt=setTimeout(()=>x.classList.add("hidden"),2600); }
+
+function render(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  $("#title").textContent = t("title");
+  document.querySelectorAll(".lang-switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pick === lang));
+  const d = data();
+  $("#setup").classList.toggle("hidden", !!d);
+  $("#main").classList.toggle("hidden", !d);
+  if (!d) return;
+
+  const cyc = avgCycle(d);
+  const starts = [...d.starts].map(parse).sort((a,b)=>a-b);
+  const last = starts[starts.length-1];
+  const now = today();
+  const dayIn = diff(last, now) + 1;
+  const nextP = addD(last, cyc);
+  const ovul = addD(nextP, -14);
+  const fertStart = addD(ovul, -5), fertEnd = addD(ovul, 1);
+
+  let phase, msg, ringPct;
+  if (now >= nextP){ phase = t("phLate"); msg = t("msgLate"); }
+  else if (dayIn <= d.period){ phase = t("phMen"); msg = t("msgMen"); }
+  else if (now >= fertStart && now <= fertEnd){ phase = t("phFert"); msg = t("msgFert"); }
+  else if (now < fertStart){ phase = t("phFol"); msg = t("msgFol"); }
+  else { phase = t("phLut"); msg = t("msgLut"); }
+  ringPct = Math.min(100, Math.max(0, (dayIn / cyc) * 100));
+
+  $("#ring").style.setProperty("--p", ringPct.toFixed(0));
+  $("#dayNum").textContent = Math.max(1, Math.min(dayIn, cyc));
+  $("#dayLbl").textContent = t("dayOfCycleLabel") + " / " + cyc;
+  $("#phaseName").textContent = phase;
+  $("#phaseMsg").textContent = msg;
+
+  $("#nextP").textContent = fmt(nextP);
+  $("#fertile").textContent = fmt(fertStart) + " – " + fmt(fertEnd);
+  $("#ovul").textContent = fmt(ovul);
+  $("#avg").textContent = d.starts.length >= 2 ? cyc + " " + t("days") : t("notEnough");
+
+  $("#logDate").max = iso(now);
+  $("#warnList").innerHTML = t("warns").map(w => `<li>${w}</li>`).join("");
+  $("#hist").innerHTML = starts.length ? [...starts].reverse().map(s =>
+    `<li><span>${fmt(s)}</span><button class="del" data-del="${iso(s)}" type="button">${t("del")}</button></li>`).join("")
+    : `<p style="font-size:14px;color:var(--muted)">${t("none")}</p>`;
+
+  $("#cycleLen").value = d.cycle; $("#periodLen").value = d.period;
+}
+
+$("#setupForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const s = $("#sStart").value, c = +$("#sCycle").value, p = +$("#sPeriod").value;
+  if (!s){ $("#sErr").textContent = t("setupErr"); return; }
+  if (c<21 || c>40 || p<2 || p>10){ $("#sErr").textContent = t("rangeErr"); return; }
+  save({starts:[s], cycle:c, period:p}); render();
+});
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("button,[data-href]");
+  if (!el) return;
+  if (el.dataset.pick){ lang = el.dataset.pick; localStorage.setItem("zd_lang", lang); render(); return; }
+  if (el.id === "back"){ window.location.href = "home.html"; return; }
+  if (el.dataset.href){ window.location.href = el.dataset.href; return; }
+  if (el.id === "logBtn"){
+    const v = $("#logDate").value, d = data(), err = $("#logErr");
+    err.textContent = "";
+    if (!v || parse(v) > today()){ err.textContent = t("logErr"); return; }
+    if (d.starts.includes(v)){ err.textContent = t("logDup"); return; }
+    d.starts.push(v); save(d); toast(t("logOk")); render(); return;
+  }
+  if (el.dataset.del){
+    const d = data(); d.starts = d.starts.filter(x => x !== el.dataset.del); save(d); render(); return;
+  }
+  if (el.id === "saveSet"){
+    const d = data(), c = +$("#cycleLen").value, p = +$("#periodLen").value;
+    if (c<21 || c>40 || p<2 || p>10){ toast(t("rangeErr")); return; }
+    d.cycle = c; d.period = p; save(d); toast(t("saved")); render(); return;
+  }
+});
+
+(async () => {
+  if (!ZD.token("customer")) { window.location.href = "login.html"; return; }
+  try { HCACHE = await ZD.call("/api/hedhi", { role: "customer" }); } catch (e) { HCACHE = null; }
+  render();
+})();
+</script>
+</body>
+</html>

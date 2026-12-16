@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Afya ya uzazi</title>
+<link rel="stylesheet" href="_common.css"></head>
+<body>
+<header><a href="home.html">‹ Nyumbani</a><b>Afya ya uzazi na ya mama na mtoto</b></header>
+<main>
+  <div class="card"><p class="muted">Elimu hii inafuata mtiririko wa maisha ya uzazi. Kila somo limekaguliwa na daktari kabla ya kuchapishwa.</p></div>
+  <div id="list"></div>
+  <div id="detail" class="hidden"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+const lang = localStorage.getItem("zd_lang") === "en" ? "en" : "sw";
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>t.style.display="none",2600); }
+const ttl = x => lang === "en" ? x.title_en : x.title_sw;
+
+function renderBody(body){
+  return Object.entries(body).map(([k, v]) => {
+    if (Array.isArray(v)) return `<h2 style="margin-top:12px">${esc(k)}</h2><ul>${v.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+    return `<h2 style="margin-top:12px">${esc(k)}</h2><p>${esc(v)}</p>`;
+  }).join("");
+}
+
+async function load(){
+  try {
+    const list = await ZD.call("/api/education");
+    $("#list").innerHTML = list.length ? list.map(e => `
+      <div class="item row" style="justify-content:space-between;cursor:pointer" data-slug="${esc(e.slug)}">
+        <div><span class="tag">Hatua ${e.stage}</span> <b>${esc(ttl(e))}</b></div><span class="tag">Soma</span></div>`).join("")
+      : `<p class="card muted">Bado hakuna somo lililochapishwa.</p>`;
+  } catch (e) { toast(e.message); }
+}
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-slug]"); if (!b) return;
+  try {
+    const x = await ZD.call("/api/education/" + encodeURIComponent(b.dataset.slug));
+    $("#list").classList.add("hidden"); $("#detail").classList.remove("hidden");
+    $("#detail").innerHTML = `<div class="card"><button class="btn line sm" id="back">‹ Rudi kwenye masomo</button>
+      <h2 style="font-size:20px;margin-top:12px">${esc(ttl(x))}</h2><p class="muted">Imekaguliwa na: ${esc(x.reviewer)}</p>
+      ${renderBody(lang === "en" ? x.body_en : x.body_sw)}</div>`;
+  } catch (err) { toast(err.message); }
+});
+$("#detail").addEventListener("click", e => { if (e.target.id === "back") { $("#detail").classList.add("hidden"); $("#list").classList.remove("hidden"); } });
+load();
+</script>
+</body></html>

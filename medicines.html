@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Dawa</title>
+<link rel="stylesheet" href="_common.css"></head>
+<body>
+<header><a href="home.html">‹ Nyumbani</a><b>Dawa</b></header>
+<main>
+  <nav class="tabs"><button class="on" data-tab="search">Tafuta dawa</button><button data-tab="mine">Oda zangu</button></nav>
+
+  <section id="search">
+    <div class="card">
+      <div class="row"><input id="q" placeholder="Andika jina la dawa, mfano paracetamol" style="flex:1"><button class="btn" id="go">Tafuta</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn line sm" id="gps">Tumia mahali nilipo</button><span class="muted" id="gpsMsg"></span></div>
+      <p class="msg" id="sMsg"></p>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section id="mine" class="hidden"><div class="card"><h2>Oda zangu</h2><div id="orders"></div></div></section>
+
+  <section id="order" class="hidden">
+    <div class="card">
+      <button class="btn line sm" id="backList">‹ Rudi</button>
+      <h2 id="oTitle" style="margin-top:12px"></h2>
+      <p class="muted" id="oInfo"></p>
+      <p style="margin-top:10px"><span class="tag" id="oPay"></span> <span class="tag" id="oRx"></span> <span class="tag" id="oStatus"></span></p>
+    </div>
+
+    <div class="card hidden" id="rxBox">
+      <h2>Agizo la daktari</h2>
+      <p class="muted" id="rxText"></p>
+      <label for="rxFile">Pakia agizo (PDF, JPG au PNG, hadi 5MB)</label>
+      <input type="file" id="rxFile" accept=".pdf,.jpg,.jpeg,.png">
+      <button class="btn" id="rxUpload" style="margin-top:10px">Pakia agizo</button>
+      <p class="msg" id="rxMsg"></p>
+    </div>
+
+    <div class="card hidden" id="payBox">
+      <h2>Lipa kwa simu</h2>
+      <label for="provider">Njia ya malipo</label>
+      <select id="provider"><option value="mpesa">M-Pesa</option><option value="tigopesa">Tigo Pesa</option></select>
+      <label for="payPhone">Namba ya kulipia</label>
+      <input id="payPhone" placeholder="07XXXXXXXX">
+      <button class="btn" id="payBtn" style="margin-top:12px">Anza malipo</button>
+      <p class="msg" id="payMsg"></p>
+    </div>
+
+    <div class="card hidden" id="cancelBox">
+      <button class="btn bad" id="cancelBtn">Ghairi oda</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="api.js"></script>
+<script>
+if (!ZD.token("customer")) location.href = "login.html";
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+const money = n => "TZS " + Number(n).toLocaleString("en-US");
+let gps = null, currentOrder = null, poll = null;
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>t.style.display="none",2600); }
+const PAY_LABEL = { unpaid: "Haijalipwa", pending: "Malipo yanasubiri", paid: "Imelipwa", failed: "Malipo yameshindwa", refunded: "Imerejeshwa" };
+const RX_LABEL = { not_required: "Bila agizo", required: "Inahitaji agizo", uploaded: "Agizo linakaguliwa", approved: "Agizo limeidhinishwa", rejected: "Agizo limekataliwa", purged: "Imefutwa" };
+const ST_LABEL = { new: "Mpya", ready: "Tayari kuchukuliwa", collected: "Imechukuliwa", cancelled: "Imeghairiwa", expired: "Imeisha muda" };
+
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+  $("#search").classList.toggle("hidden", b.dataset.tab !== "search");
+  $("#mine").classList.toggle("hidden", b.dataset.tab !== "mine");
+  $("#order").classList.add("hidden"); stopPoll();
+  if (b.dataset.tab === "mine") loadMine();
+}));
+
+/* ---------- search ---------- */
+$("#gps").addEventListener("click", () => navigator.geolocation.getCurrentPosition(p => {
+  gps = { lat: p.coords.latitude, lng: p.coords.longitude };
+  $("#gpsMsg").textContent = "Mahali pamepatikana ✓";
+}, () => { $("#gpsMsg").textContent = "GPS haikupatikana. Matokeo yatapangwa kwa bei."; }));
+$("#go").addEventListener("click", search);
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+
+async function search(){
+  const q = $("#q").value.trim(); $("#sMsg").textContent = "";
+  if (q.length < 2) { $("#sMsg").textContent = "Andika angalau herufi 2."; return; }
+  const qs = new URLSearchParams({ q });
+  if (gps) { qs.set("lat", gps.lat); qs.set("lng", gps.lng); }
+  try {
+    const list = await ZD.call("/api/medicines/search?" + qs.toString());
+    $("#results").innerHTML = list.length ? list.map(m => `
+      <div class="item row" style="justify-content:space-between">
+        <div><b>${esc(m.medicine)}</b><br><span class="muted">${esc(m.pharmacy)}${m.km != null ? " · " + m.km + " km" : ""}</span><br>
+          <span class="tag ${m.available ? "" : "warn"}">${m.available ? "Inapatikana" : "Imeisha"}</span>
+          ${m.requires_rx ? `<span class="tag warn">Agizo la daktari</span>` : ""}</div>
+        <div style="text-align:right"><b>${money(m.price)}</b><br>
+          <button class="btn sm" data-order="${m.medicine_id}" ${m.available ? "" : "disabled"}>Agiza</button></div>
+      </div>`).join("")
+      : `<p class="card muted">Hakuna dawa iliyopatikana kwa "${esc(q)}".</p>`;
+  } catch (e) { $("#sMsg").textContent = e.message; }
+}
+
+$("#results").addEventListener("click", async e => {
+  const b = e.target.closest("[data-order]"); if (!b) return;
+  try {
+    const r = await ZD.call("/api/orders", { method: "POST", role: "customer", body: { medicine_id: Number(b.dataset.order), qty: 1 } });
+    openOrder(r.order_id);
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- my orders ---------- */
+async function loadMine(){
+  try {
+    const list = await ZD.call("/api/orders/mine", { role: "customer" });
+    $("#orders").innerHTML = list.length ? list.map(o => `
+      <div class="item row" style="justify-content:space-between">
+        <div><b>${esc(o.medicine_name)} x${o.qty}</b><br><span class="muted">${money(o.price * o.qty)} · ${esc(ST_LABEL[o.status] || o.status)}</span><br>
+          <span class="tag">${esc(PAY_LABEL[o.payment_status] || o.payment_status)}</span></div>
+        <button class="btn line sm" data-open="${o.id}">Fungua</button></div>`).join("")
+      : `<p class="muted">Huna oda bado.</p>`;
+  } catch (e) { toast(e.message); }
+}
+$("#orders").addEventListener("click", e => {
+  const b = e.target.closest("[data-open]"); if (b) openOrder(Number(b.dataset.open));
+});
+
+/* ---------- order panel ---------- */
+function showOrder(){
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "order"));
+}
+$("#backList").addEventListener("click", () => { stopPoll(); loadMine(); document.querySelector('[data-tab="mine"]').click(); });
+
+function openOrder(id){
+  currentOrder = id; showOrder(); refresh(); stopPoll();
+  poll = setInterval(refresh, 5000);
+}
+function stopPoll(){ if (poll) clearInterval(poll); poll = null; }
+
+async function refresh(){
+  if (!currentOrder) return;
+  let s;
+  try { s = await ZD.call(`/api/orders/${currentOrder}/status`, { role: "customer" }); }
+  catch (e) { toast(e.message); stopPoll(); return; }
+  $("#oTitle").textContent = s.medicine_name;
+  $("#oInfo").textContent = "Oda #" + s.id;
+  $("#oPay").textContent = PAY_LABEL[s.payment_status] || s.payment_status;
+  $("#oPay").className = "tag " + (s.payment_status === "paid" ? "" : "warn");
+  $("#oRx").textContent = RX_LABEL[s.rx_status] || s.rx_status;
+  $("#oRx").className = "tag " + (s.rx_status === "not_required" || s.rx_status === "approved" ? "" : "warn");
+  $("#oStatus").textContent = ST_LABEL[s.status] || s.status;
+
+  const needRx = s.rx_status === "required" || s.rx_status === "rejected";
+  $("#rxBox").classList.toggle("hidden", !needRx && s.rx_status !== "uploaded");
+  $("#rxText").textContent = s.rx_status === "required" ? "Dawa hii inahitaji agizo la daktari kabla ya kulipa."
+    : s.rx_status === "rejected" ? "Agizo lako lilikataliwa. Pakia agizo lingine."
+    : s.rx_status === "uploaded" ? "Agizo lako linakaguliwa na famasia." : "";
+  $("#rxUpload").classList.toggle("hidden", !needRx);
+  $("#rxFile").classList.toggle("hidden", !needRx);
+
+  const canPay = ["not_required", "approved"].includes(s.rx_status) && ["unpaid", "failed"].includes(s.payment_status)
+                 && !["cancelled", "expired"].includes(s.status);
+  $("#payBox").classList.toggle("hidden", !canPay);
+  if (!$("#payPhone").value) $("#payPhone").value = localStorage.getItem("zd_phone") || "";
+
+  const canCancel = ["unpaid", "failed"].includes(s.payment_status) && ["new"].includes(s.status);
+  $("#cancelBox").classList.toggle("hidden", !canCancel);
+
+  if (s.payment_status === "paid") $("#payMsg").innerHTML = `<span class="ok">Malipo yamepokelewa. Chukua dawa kwenye famasia.</span>`;
+  if (s.payment_status === "pending") $("#payMsg").innerHTML = `<span class="ok">Thibitisha malipo kwenye simu yako.</span>`;
+  if (s.status === "expired") $("#payMsg").textContent = "Oda imeisha muda kwa kuwa haikulipwa ndani ya saa 24.";
+}
+
+$("#rxUpload").addEventListener("click", async () => {
+  const f = $("#rxFile").files[0];
+  if (!f) { $("#rxMsg").textContent = "Chagua faili kwanza."; return; }
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    await ZD.call(`/api/orders/${currentOrder}/prescription`, { method: "POST", role: "customer", form: fd });
+    $("#rxMsg").className = "msg ok"; $("#rxMsg").textContent = "Agizo limepakiwa. Subiri famasia ilikague.";
+    refresh();
+  } catch (err) { $("#rxMsg").className = "msg"; $("#rxMsg").textContent = err.message; }
+});
+
+$("#payBtn").addEventListener("click", async () => {
+  $("#payMsg").textContent = "";
+  try {
+    const r = await ZD.call(`/api/orders/${currentOrder}/pay`, { method: "POST", role: "customer",
+      body: { provider: $("#provider").value, pay_phone: $("#payPhone").value } });
+    $("#payMsg").innerHTML = `<span class="ok">${esc(r.message)}</span>`;
+    refresh();
+  } catch (err) { $("#payMsg").textContent = err.message; }
+});
+
+$("#cancelBtn").addEventListener("click", async () => {
+  if (!confirm("Una uhakika unataka kughairi oda hii?")) return;
+  try { await ZD.call(`/api/orders/${currentOrder}/cancel`, { method: "POST", role: "customer" }); toast("Oda imeghairiwa."); refresh(); }
+  catch (err) { toast(err.message); }
+});
+</script>
+</body></html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahanati Digital | Register</title>
+<style>
+:root{
+  --green:#087f73; --green-dark:#075e58; --soft:#eff8f7;
+  --white:#FFFFFF; --text:#173b43; --muted:#71858d;
+  --line:#dce8e9; --error:#C62828;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:var(--soft);color:var(--text);line-height:1.5;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:20px 22px 28px;
+}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.hidden{display:none !important}
+.topbar{width:100%;max-width:440px;display:flex;justify-content:space-between;align-items:center}
+.back{color:var(--green);font-weight:600;font-size:14px;text-decoration:none}
+.back:hover{text-decoration:underline}
+.lang-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang-switch button{border:0;background:var(--white);color:var(--muted);padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer}
+.lang-switch button[aria-pressed="true"]{background:var(--green);color:var(--white)}
+.wrap{width:100%;max-width:440px;padding:16px 0}
+.brand{text-align:center;margin-bottom:22px}
+.brand img{width:68px;height:68px;padding:13px;border-radius:20px;background:var(--green);display:block;margin:0 auto 10px;object-fit:contain}
+.brand h1{font-size:22px;color:var(--green)}
+.brand p{font-size:13px;color:var(--muted)}
+.card{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:26px 22px;box-shadow:0 8px 28px rgba(0,0,0,.06)}
+.card h2{font-size:24px}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 22px}
+.field{margin-bottom:16px}
+label,.legend{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.hint{font-weight:400;color:var(--muted)}
+input[type=text],input[type=tel],input[type=email],input[type=password]{
+  width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:10px;
+  background:var(--white);color:var(--text);font-size:15px;
+}
+input:focus{border-color:var(--green);outline:3px solid var(--soft)}
+.field.invalid input{border-color:var(--error)}
+.err{display:none;color:var(--error);font-size:12px;margin-top:5px}
+.field.invalid .err{display:block}
+.input{position:relative}
+.input input{padding-right:76px}
+.toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--green);font-size:13px;font-weight:600;padding:8px;cursor:pointer}
+
+/* account type */
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.type{position:relative}
+.type input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.type span{
+  display:block;text-align:center;padding:12px 6px;border:1.5px solid var(--line);border-radius:12px;
+  font-size:13px;font-weight:600;color:var(--muted);background:var(--white);transition:border-color .15s,background .15s;
+}
+.type input:checked + span{border-color:var(--green);background:var(--soft);color:var(--green)}
+.type input:focus-visible + span{outline:3px solid var(--green);outline-offset:2px}
+.notice{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px;color:var(--text);margin-bottom:16px}
+
+.terms{display:flex;gap:9px;align-items:flex-start;font-size:13px;font-weight:400;margin-bottom:4px}
+.terms input{accent-color:var(--green);width:17px;height:17px;margin-top:2px;flex:none}
+a{color:var(--green);font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+.primary{width:100%;padding:15px;border:0;border-radius:10px;background:var(--green);color:var(--white);font-size:16px;font-weight:700;cursor:pointer;margin-top:14px;transition:background .15s}
+.primary:hover{background:var(--green-dark)}
+.signin{text-align:center;margin-top:20px;font-size:14px;color:var(--muted)}
+.foot{text-align:center;margin-top:22px;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;background:var(--green);color:var(--white);padding:12px 18px;border-radius:10px;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="login.html" data-i18n="back"></a>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-pick="sw" aria-pressed="true">SW</button>
+    <button type="button" data-pick="en" aria-pressed="false">EN</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="brand">
+    <img src="logo-white.png" alt="">
+    <h1>Zahanati Digital</h1>
+    <p data-i18n="tagline"></p>
+  </header>
+
+  <main class="card">
+    <h2 data-i18n="title"></h2>
+    <p class="sub" data-i18n="subtitle"></p>
+
+    <form id="regForm" novalidate>
+
+      <div class="field">
+        <span class="legend" data-i18n="typeLabel"></span>
+        <div class="types" role="radiogroup">
+          <label class="type"><input type="radio" name="role" value="patient" checked><span data-i18n="rPatient"></span></label>
+          <label class="type"><input type="radio" name="role" value="doctor"><span data-i18n="rDoctor"></span></label>
+          <label class="type"><input type="radio" name="role" value="pharmacy"><span data-i18n="rPharmacy"></span></label>
+        </div>
+      </div>
+
+      <p class="notice hidden" id="notice" data-i18n="notice"></p>
+
+      <div class="field" id="fName">
+        <label for="name" id="nameLabel"></label>
+        <input type="text" id="name" autocomplete="name">
+        <p class="err" data-i18n="nameErr"></p>
+      </div>
+
+      <div class="field hidden" id="fLicense">
+        <label for="license" data-i18n="licLabel"></label>
+        <input type="text" id="license">
+        <p class="err" data-i18n="licErr"></p>
+      </div>
+
+      <div class="field" id="fPhone">
+        <label for="phone" data-i18n="phoneLabel"></label>
+        <input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="07XXXXXXXX">
+        <p class="err" data-i18n="phoneErr"></p>
+      </div>
+
+      <div class="field" id="fEmail">
+        <label for="email"><span data-i18n="emailLabel"></span> <span class="hint" data-i18n="optional"></span></label>
+        <input type="email" id="email" autocomplete="email" placeholder="jina@mfano.com">
+        <p class="err" data-i18n="emailErr"></p>
+      </div>
+
+      <div class="field" id="fPw">
+        <label for="pw" data-i18n="pwLabel"></label>
+        <div class="input">
+          <input type="password" id="pw" autocomplete="new-password">
+          <button type="button" class="toggle" id="togglePw"></button>
+        </div>
+        <p class="err" data-i18n="pwErr"></p>
+      </div>
+
+      <div class="field" id="fPw2">
+        <label for="pw2" data-i18n="pw2Label"></label>
+        <input type="password" id="pw2" autocomplete="new-password">
+        <p class="err" data-i18n="pw2Err"></p>
+      </div>
+
+      <div class="field" id="fTerms">
+        <label class="terms"><input type="checkbox" id="terms"><span><span data-i18n="agree"></span> <a href="#" data-i18n="termsLink"></a></span></label>
+        <p class="err" data-i18n="termsErr"></p>
+      </div>
+
+      <button type="submit" class="primary" data-i18n="submit"></button>
+    </form>
+
+    <p class="signin"><span data-i18n="have"></span> <a href="login.html" data-i18n="signin"></a></p>
+  </main>
+
+  <p class="foot" data-i18n="footer"></p>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="api.js"></script>
+<script>
+const T = {
+  sw:{
+    back:"Rudi kwenye kuingia", tagline:"Huduma ya afya karibu nawe",
+    title:"Fungua akaunti", subtitle:"Jaza taarifa zako ili uanze kutumia Zahanati Digital.",
+    typeLabel:"Unajisajili kama nani?",
+    rPatient:"Mgonjwa", rDoctor:"Daktari", rPharmacy:"Famasia",
+    nameP:"Jina kamili", nameD:"Jina kamili la daktari", nameF:"Jina la famasia",
+    nameErr:"Andika jina lako kamili.",
+    licD:"Namba ya leseni ya udaktari", licF:"Namba ya leseni ya famasia",
+    licErr:"Andika namba ya leseni.",
+    phoneLabel:"Namba ya simu", phoneErr:"Andika namba sahihi ya simu, mfano 07XXXXXXXX.",
+    emailLabel:"Barua pepe", optional:"(si lazima)", emailErr:"Andika barua pepe sahihi.",
+    pwLabel:"Nenosiri", pwErr:"Nenosiri liwe na herufi angalau 8.",
+    pw2Label:"Rudia nenosiri", pw2Err:"Manenosiri hayafanani.",
+    show:"Onyesha", hide:"Ficha",
+    agree:"Nakubali", termsLink:"Masharti na Sera ya Faragha", termsErr:"Kubali masharti ili uendelee.",
+    submit:"Fungua akaunti",
+    have:"Una akaunti tayari?", signin:"Ingia hapa",
+    notice:"Akaunti hii itakaguliwa na msimamizi kabla ya kuanza kutumika.",
+    footer:"Zahanati Digital: Afya karibu zaidi",
+    demo:"Fomu iko sawa. Kuhifadhi akaunti (backend) bado hakujaunganishwa."
+  },
+  en:{
+    back:"Back to log in", tagline:"Healthcare Within Your Reach",
+    title:"Create account", subtitle:"Fill in your details to start using Zahanati Digital.",
+    typeLabel:"Who are you registering as?",
+    rPatient:"Patient", rDoctor:"Doctor", rPharmacy:"Pharmacy",
+    nameP:"Full name", nameD:"Doctor's full name", nameF:"Pharmacy name",
+    nameErr:"Enter your full name.",
+    licD:"Medical licence number", licF:"Pharmacy licence number",
+    licErr:"Enter the licence number.",
+    phoneLabel:"Phone number", phoneErr:"Enter a valid phone number, e.g. 07XXXXXXXX.",
+    emailLabel:"Email", optional:"(optional)", emailErr:"Enter a valid email address.",
+    pwLabel:"Password", pwErr:"Password must be at least 8 characters.",
+    pw2Label:"Confirm password", pw2Err:"Passwords do not match.",
+    show:"Show", hide:"Hide",
+    agree:"I accept the", termsLink:"Terms and Privacy Policy", termsErr:"Accept the terms to continue.",
+    submit:"Create account",
+    have:"Already have an account?", signin:"Log in here",
+    notice:"An administrator will review this account before it can be used.",
+    footer:"Zahanati Digital: Healthcare closer to you",
+    demo:"Form is valid. Saving the account (backend) is not connected yet."
+  }
+};
+const $ = s => document.querySelector(s);
+let lang = "sw";
+const get = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const set = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+const role = () => document.querySelector('input[name=role]:checked').value;
+
+function render(){
+  const t = T[lang], r = role();
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t[el.dataset.i18n]);
+  $("#nameLabel").textContent = r === "doctor" ? t.nameD : r === "pharmacy" ? t.nameF : t.nameP;
+  $("#fLicense label").textContent = r === "pharmacy" ? t.licF : t.licD;
+  $("#togglePw").textContent = $("#pw").type === "password" ? t.show : t.hide;
+  $("#fLicense").classList.toggle("hidden", r === "patient");
+  $("#notice").classList.toggle("hidden", r === "patient");
+  document.querySelectorAll(".lang-switch button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pick === lang));
+}
+
+document.querySelectorAll("[data-pick]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.pick; set("zd_lang", lang); render();
+}));
+document.querySelectorAll('input[name=role]').forEach(r => r.addEventListener("change", render));
+$("#togglePw").addEventListener("click", () => {
+  const p = $("#pw"); p.type = p.type === "password" ? "text" : "password"; render();
+});
+
+const saved = get("zd_lang");
+if (saved === "sw" || saved === "en") lang = saved;
+render();
+
+$("#regForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (role() !== "patient") { window.location.href = role() === "doctor" ? "doctor.html" : "pharmacy.html"; return; }
+  const v = id => $(id).value.trim();
+  const phone = v("#phone").replace(/[\s-]/g, "");
+  const email = v("#email");
+  const needLic = role() !== "patient";
+  const checks = {
+    "#fName": v("#name").length >= 3,
+    "#fLicense": !needLic || v("#license") !== "",
+    "#fPhone": /^(\+?255|0)[67]\d{8}$/.test(phone),
+    "#fEmail": email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+    "#fPw": $("#pw").value.length >= 8,
+    "#fPw2": $("#pw2").value === $("#pw").value && $("#pw2").value !== "",
+    "#fTerms": $("#terms").checked
+  };
+  let ok = true, first = null;
+  for (const [sel, valid] of Object.entries(checks)) {
+    $(sel).classList.toggle("invalid", !valid);
+    if (!valid) { ok = false; first = first || sel; }
+  }
+  if (!ok) { $(first).querySelector("input").focus(); return; }
+  set("zd_phone", phone);
+  set("zd_role", role());
+  set("zd_name", v("#name").split(/\s+/)[0]);
+  set("zd_next", "register");
+  ZD.call("/api/auth/otp/request", { method: "POST", body: { phone: phone } })
+    .then(() => { window.location.href = "verify.html"; })
+    .catch(err => { $("#fPhone").classList.add("invalid"); $("#fPhone .err").textContent = err.message; });
+});
+</script>
+</body>
+</html>

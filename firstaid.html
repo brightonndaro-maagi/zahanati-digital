@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="sw"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zahanati Digital | Huduma ya kwanza</title>
+<link rel="stylesheet" href="_common.css"></head>
+<body>
+<header><a href="home.html">‹ Nyumbani</a><b>Huduma ya kwanza</b><a href="tel:112" style="background:#fff;color:var(--e);padding:7px 12px;border-radius:999px">Piga 112</a></header>
+<main>
+  <div class="card">
+    <div class="row"><input id="q" placeholder="Tafuta, mfano nyoka, damu, kuungua, kubanwa" style="flex:1"><button class="btn" id="go">Tafuta</button></div>
+    <p class="muted" style="margin-top:8px">Maelekezo haya ni ya jumla na hayachukui nafasi ya daktari. Dharura: piga 112.</p>
+  </div>
+  <div id="list"></div>
+  <div id="detail" class="hidden"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="api.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = zdEsc;
+const lang = localStorage.getItem("zd_lang") === "en" ? "en" : "sw";
+const L = { sw: { none: "Hakuna mwongozo uliopatikana.", call: "Omba msaada mara moja ikiwa:", steps: "Fanya hivi", dont: "Usifanye", by: "Imekaguliwa na" },
+            en: { none: "No guide found.", call: "Call for help immediately if:", steps: "Do this", dont: "Do not", by: "Reviewed by" } }[lang];
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(window._t); window._t=setTimeout(()=>t.style.display="none",2600); }
+
+async function search(){
+  try {
+    const list = await ZD.call("/api/first-aid?q=" + encodeURIComponent($("#q").value.trim()));
+    $("#detail").classList.add("hidden"); $("#list").classList.remove("hidden");
+    $("#list").innerHTML = list.length ? list.map(a => `
+      <div class="item row" style="justify-content:space-between;cursor:pointer" data-slug="${esc(a.slug)}">
+        <b>${esc(lang === "en" ? a.title_en : a.title_sw)}</b><span class="tag">Fungua</span></div>`).join("")
+      : `<p class="card muted">${L.none}</p>`;
+  } catch (e) { toast(e.message); }
+}
+$("#go").addEventListener("click", search);
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") search(); });
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-slug]"); if (!b) return;
+  try {
+    const a = await ZD.call("/api/first-aid/" + encodeURIComponent(b.dataset.slug));
+    const body = lang === "en" ? a.body_en : a.body_sw;
+    const title = lang === "en" ? a.title_en : a.title_sw;
+    $("#list").classList.add("hidden");
+    $("#detail").classList.remove("hidden");
+    $("#detail").innerHTML = `
+      <div class="card"><button class="btn line sm" id="back">‹ Rudi kwenye orodha</button>
+        <h2 style="font-size:20px;margin-top:12px">${esc(title)}</h2>
+        <p class="muted">${L.by}: ${esc(a.reviewer)}</p></div>
+      ${body.emergency ? `<div class="alert"><b>${L.call}</b><p>${esc(body.emergency)}</p></div>` : ""}
+      <div class="card"><h2>${L.steps}</h2><ol>${(body.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>
+      <div class="card"><h2>${L.dont}</h2><ul>${(body.dont || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>`;
+  } catch (err) { toast(err.message); }
+});
+$("#detail").addEventListener("click", e => { if (e.target.id === "back") { $("#detail").classList.add("hidden"); $("#list").classList.remove("hidden"); } });
+search();
+</script>
+</body></html>
